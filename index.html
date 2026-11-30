@@ -27,12 +27,14 @@
     h1 span { color: var(--primary); }
     h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--accent); }
 
-    .actions-top { display: flex; gap: 8px; }
+    .actions-top { display: flex; flex-wrap: wrap; gap: 8px; }
     button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { background: #333; }
+    .btn-accent { background: rgba(244, 162, 97, 0.15); color: var(--accent); border: 1px solid rgba(244, 162, 97, 0.35); }
+    .btn-accent:hover { background: rgba(244, 162, 97, 0.25); }
     .btn-danger { background: transparent; color: #ff6b6b; padding: 4px 8px; font-size: 0.8rem; }
     .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
 
@@ -78,6 +80,7 @@
   <header>
     <h1><span>UNMATCHED</span> · Registro de Batallas</h1>
     <div class="actions-top">
+      <button class="btn-accent" onclick="loadSampleData()">Cargar ejemplo</button>
       <button class="btn-secondary" onclick="exportData()">Exportar JSON</button>
       <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
@@ -172,9 +175,104 @@
       "Shakespeare", "The Wayward Sisters", "Hamlet", "Titania"
     ];
 
+    const SAMPLE_MATCHES = [
+      {
+        id: 1700000008,
+        date: "2026-11-28",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Sarpedon",
+        participants: [
+          { player: "Tomás", fighter: "Medusa", won: true },
+          { player: "Simón", fighter: "Bigfoot", won: false }
+        ]
+      },
+      {
+        id: 1700000007,
+        date: "2026-11-26",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Baskerville Manor",
+        participants: [
+          { player: "María Jesús", fighter: "Sherlock Holmes", won: true },
+          { player: "Tomás", fighter: "Dracula", won: false }
+        ]
+      },
+      {
+        id: 1700000006,
+        date: "2026-11-24",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Sherwood Forest",
+        participants: [
+          { player: "Joaquín", fighter: "Bigfoot", won: true },
+          { player: "Simón", fighter: "Medusa", won: false }
+        ]
+      },
+      {
+        id: 1700000005,
+        date: "2026-11-21",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Hanging Gardens",
+        participants: [
+          { player: "Tomás", fighter: "Achilles", won: true },
+          { player: "María Jesús", fighter: "Medusa", won: false }
+        ]
+      },
+      {
+        id: 1700000004,
+        date: "2026-11-18",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "King Solomon's Mine",
+        participants: [
+          { player: "Simón", fighter: "Sherlock Holmes", won: false },
+          { player: "Joaquín", fighter: "Achilles", won: true }
+        ]
+      },
+      {
+        id: 1700000003,
+        date: "2026-11-15",
+        mode: "Todos contra todos (3 jugadores)",
+        map: "SoHo",
+        participants: [
+          { player: "Tomás", fighter: "Sun Wukong", won: true },
+          { player: "Simón", fighter: "Dracula", won: false },
+          { player: "Joaquín", fighter: "Bigfoot", won: false }
+        ]
+      },
+      {
+        id: 1700000002,
+        date: "2026-11-12",
+        mode: "2 vs 2 / 4 jugadores",
+        map: "Marmoreal",
+        participants: [
+          { player: "Tomás", fighter: "Medusa", won: true },
+          { player: "María Jesús", fighter: "King Arthur", won: true },
+          { player: "Simón", fighter: "Sherlock Holmes", won: false },
+          { player: "Joaquín", fighter: "Sun Wukong", won: false }
+        ]
+      },
+      {
+        id: 1700000001,
+        date: "2026-11-10",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Yukon",
+        participants: [
+          { player: "María Jesús", fighter: "Medusa", won: true },
+          { player: "Joaquín", fighter: "Achilles", won: false }
+        ]
+      }
+    ];
+
     let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
     document.getElementById('matchDate').valueAsDate = new Date();
+
+    function loadSampleData() {
+      if (matches.length > 0) {
+        const ok = confirm('Ya tienes partidas guardadas. ¿Quieres reemplazarlas con las partidas de ejemplo?');
+        if (!ok) return;
+      }
+      matches = JSON.parse(JSON.stringify(SAMPLE_MATCHES));
+      saveAndRender();
+    }
 
     function updateParticipantsUI() {
       const count = parseInt(document.getElementById('matchMode').value, 10);
@@ -429,4 +527,36 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.
+      a.download = `unmatched-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            matches = imported;
+            saveAndRender();
+            alert('Historial importado correctamente.');
+          }
+        } catch {
+          alert('El archivo no tiene un formato válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    updateParticipantsUI();
+    saveAndRender();
+  </script>
+</body>
+</html>
