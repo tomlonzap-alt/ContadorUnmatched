@@ -51,6 +51,9 @@
     input:focus, select:focus { outline: none; border-color: var(--primary); }
 
     .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
+    .fighter-input-group { display: flex; gap: 6px; }
+    .fighter-input-group select { flex: 1; }
+    .fighter-input-group input { flex: 1; }
     .winner-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; }
     .winner-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
 
@@ -73,6 +76,11 @@
     .match-item:last-child { border-bottom: none; }
     .match-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
     .empty { color: var(--text-muted); font-size: 0.9rem; font-style: italic; padding: 8px 0; }
+
+    @media (max-width: 640px) {
+      .participant-row { grid-template-columns: 1fr; }
+      .fighter-input-group { flex-direction: column; }
+    }
   </style>
 </head>
 <body>
@@ -106,7 +114,7 @@
         </div>
         <div>
           <label for="matchMap">Mapa / Nota (opcional)</label>
-          <input type="text" id="matchMap" placeholder="Ej. Sarpedon, Baskerville..." />
+          <input type="text" id="matchMap" list="mapsList" placeholder="Selecciona o escribe un mapa..." />
         </div>
       </div>
 
@@ -114,6 +122,7 @@
 
       <datalist id="playersList"></datalist>
       <datalist id="fightersList"></datalist>
+      <datalist id="mapsList"></datalist>
 
       <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
         <button type="submit" class="btn-primary">Guardar partida</button>
@@ -160,103 +169,85 @@
     const STORAGE_KEY = 'unmatched_matches_v1';
 
     const DEFAULT_FIGHTERS = [
-      "King Arthur", "Alice", "Medusa", "Sinbad",
-      "Bigfoot", "Robin Hood",
-      "Bruce Lee", "InGen (Muldoon)", "Raptors",
-      "Dracula", "Invisible Man", "Jekyll & Hyde", "Sherlock Holmes",
-      "Beowulf", "Little Red Riding Hood",
-      "Achilles", "Bloody Mary", "Sun Wukong", "Yennenga",
-      "Daredevil", "Bullseye", "Elektra",
-      "Ghost Rider", "Luke Cage", "Moon Knight",
-      "Houdini", "The Genie",
-      "T. Rex", "Dr. Sattler",
-      "Nikola Tesla", "Dr. Jill Trent", "Annie Christmas", "Golden Bat",
-      "Tomoe Gozen", "Oda Nobunaga",
-      "Shakespeare", "The Wayward Sisters", "Hamlet", "Titania"
+      "Sherlock Holmes",
+      "Dracula",
+      "Invisible Man",
+      "Jekyll & Hyde",
+      "Houdini",
+      "The Genie",
+      "Blackbeard",
+      "Chupacabra",
+      "Loki",
+      "Pandora"
+    ];
+
+    const DEFAULT_MAPS = [
+      "Baskerville Manor",
+      "SoHo",
+      "Constantinople",
+      "Staffordshire Moor"
     ];
 
     const SAMPLE_MATCHES = [
       {
-        id: 1700000008,
+        id: 1700000006,
         date: "2026-11-28",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Sarpedon",
-        participants: [
-          { player: "Tomás", fighter: "Medusa", won: true },
-          { player: "Simón", fighter: "Bigfoot", won: false }
-        ]
-      },
-      {
-        id: 1700000007,
-        date: "2026-11-26",
         mode: "1 vs 1 (2 jugadores)",
         map: "Baskerville Manor",
         participants: [
-          { player: "María Jesús", fighter: "Sherlock Holmes", won: true },
-          { player: "Tomás", fighter: "Dracula", won: false }
-        ]
-      },
-      {
-        id: 1700000006,
-        date: "2026-11-24",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Sherwood Forest",
-        participants: [
-          { player: "Joaquín", fighter: "Bigfoot", won: true },
-          { player: "Simón", fighter: "Medusa", won: false }
+          { player: "Tomás", fighter: "Sherlock Holmes", won: true },
+          { player: "Simón", fighter: "Dracula", won: false }
         ]
       },
       {
         id: 1700000005,
-        date: "2026-11-21",
+        date: "2026-11-26",
         mode: "1 vs 1 (2 jugadores)",
-        map: "Hanging Gardens",
+        map: "Constantinople",
         participants: [
-          { player: "Tomás", fighter: "Achilles", won: true },
-          { player: "María Jesús", fighter: "Medusa", won: false }
+          { player: "María Jesús", fighter: "The Genie", won: true },
+          { player: "Tomás", fighter: "Houdini", won: false }
         ]
       },
       {
         id: 1700000004,
-        date: "2026-11-18",
+        date: "2026-11-24",
         mode: "1 vs 1 (2 jugadores)",
-        map: "King Solomon's Mine",
+        map: "Staffordshire Moor",
         participants: [
-          { player: "Simón", fighter: "Sherlock Holmes", won: false },
-          { player: "Joaquín", fighter: "Achilles", won: true }
+          { player: "Joaquín", fighter: "Chupacabra", won: true },
+          { player: "Simón", fighter: "Blackbeard", won: false }
         ]
       },
       {
         id: 1700000003,
-        date: "2026-11-15",
-        mode: "Todos contra todos (3 jugadores)",
+        date: "2026-11-21",
+        mode: "1 vs 1 (2 jugadores)",
         map: "SoHo",
         participants: [
-          { player: "Tomás", fighter: "Sun Wukong", won: true },
-          { player: "Simón", fighter: "Dracula", won: false },
-          { player: "Joaquín", fighter: "Bigfoot", won: false }
+          { player: "Tomás", fighter: "Jekyll & Hyde", won: true },
+          { player: "María Jesús", fighter: "Invisible Man", won: false }
         ]
       },
       {
         id: 1700000002,
-        date: "2026-11-12",
-        mode: "2 vs 2 / 4 jugadores",
-        map: "Marmoreal",
+        date: "2026-11-18",
+        mode: "1 vs 1 (2 jugadores)",
+        map: "Baskerville Manor",
         participants: [
-          { player: "Tomás", fighter: "Medusa", won: true },
-          { player: "María Jesús", fighter: "King Arthur", won: true },
-          { player: "Simón", fighter: "Sherlock Holmes", won: false },
-          { player: "Joaquín", fighter: "Sun Wukong", won: false }
+          { player: "Simón", fighter: "Loki", won: false },
+          { player: "Joaquín", fighter: "Pandora", won: true }
         ]
       },
       {
         id: 1700000001,
-        date: "2026-11-10",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Yukon",
+        date: "2026-11-15",
+        mode: "Todos contra todos (3 jugadores)",
+        map: "Constantinople",
         participants: [
-          { player: "María Jesús", fighter: "Medusa", won: true },
-          { player: "Joaquín", fighter: "Achilles", won: false }
+          { player: "Tomás", fighter: "Sherlock Holmes", won: true },
+          { player: "Simón", fighter: "Loki", won: false },
+          { player: "Joaquín", fighter: "Blackbeard", won: false }
         ]
       }
     ];
@@ -265,21 +256,33 @@
 
     document.getElementById('matchDate').valueAsDate = new Date();
 
-    function loadSampleData() {
-      if (matches.length > 0) {
-        const ok = confirm('Ya tienes partidas guardadas. ¿Quieres reemplazarlas con las partidas de ejemplo?');
-        if (!ok) return;
-      }
-      matches = JSON.parse(JSON.stringify(SAMPLE_MATCHES));
-      saveAndRender();
+    function getAllFighters() {
+      const set = new Set(DEFAULT_FIGHTERS);
+      matches.forEach(m => m.participants.forEach(p => {
+        if (p.fighter) set.add(p.fighter);
+      }));
+      return [...set].sort();
+    }
+
+    function getAllMaps() {
+      const set = new Set(DEFAULT_MAPS);
+      matches.forEach(m => {
+        if (m.map) set.add(m.map);
+      });
+      return [...set].sort();
     }
 
     function updateParticipantsUI() {
       const count = parseInt(document.getElementById('matchMode').value, 10);
       const container = document.getElementById('participantsContainer');
+      const fighters = getAllFighters();
       container.innerHTML = '';
 
       for (let i = 0; i < count; i++) {
+        const optionsHtml = fighters
+          .map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
+          .join('');
+
         const row = document.createElement('div');
         row.className = 'participant-row';
         row.innerHTML = `
@@ -289,7 +292,14 @@
           </div>
           <div>
             <label>Personaje</label>
-            <input type="text" class="p-fighter" list="fightersList" placeholder="Ej. Medusa" required />
+            <div class="fighter-input-group">
+              <select class="p-fighter-select" onchange="syncFighterInput(this)">
+                <option value="">Elegir luchador...</option>
+                ${optionsHtml}
+                <option value="__custom__">Otro (escribir)...</option>
+              </select>
+              <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" required style="display:none;" />
+            </div>
           </div>
           <label class="winner-check" title="Marcar si ganó">
             <input type="checkbox" class="p-win" /> Ganó
@@ -299,21 +309,44 @@
       }
     }
 
+    function syncFighterInput(selectEl) {
+      const row = selectEl.closest('.participant-row');
+      const inputEl = row.querySelector('.p-fighter');
+      if (selectEl.value === '__custom__') {
+        inputEl.style.display = 'block';
+        inputEl.value = '';
+        inputEl.focus();
+      } else {
+        inputEl.style.display = 'none';
+        inputEl.value = selectEl.value;
+      }
+    }
+
     function updateDatalists() {
       const players = new Set();
-      const fighters = new Set(DEFAULT_FIGHTERS);
-
       matches.forEach(m => {
         m.participants.forEach(p => {
-          players.add(p.player);
-          fighters.add(p.fighter);
+          if (p.player) players.add(p.player);
         });
       });
 
       document.getElementById('playersList').innerHTML = [...players].sort()
         .map(p => `<option value="${escapeHtml(p)}">`).join('');
-      document.getElementById('fightersList').innerHTML = [...fighters].sort()
+
+      document.getElementById('fightersList').innerHTML = getAllFighters()
         .map(f => `<option value="${escapeHtml(f)}">`).join('');
+
+      document.getElementById('mapsList').innerHTML = getAllMaps()
+        .map(mp => `<option value="${escapeHtml(mp)}">`).join('');
+    }
+
+    function loadSampleData() {
+      if (matches.length > 0) {
+        const ok = confirm('Ya tienes partidas guardadas. ¿Quieres reemplazarlas con las partidas de ejemplo?');
+        if (!ok) return;
+      }
+      matches = JSON.parse(JSON.stringify(SAMPLE_MATCHES));
+      saveAndRender();
     }
 
     document.getElementById('matchForm').addEventListener('submit', (e) => {
@@ -326,13 +359,20 @@
       const participants = [];
       let hasWinner = false;
 
-      rows.forEach(row => {
+      for (const row of rows) {
         const player = row.querySelector('.p-name').value.trim();
-        const fighter = row.querySelector('.p-fighter').value.trim();
+        const selectVal = row.querySelector('.p-fighter-select').value;
+        const inputVal = row.querySelector('.p-fighter').value.trim();
+        const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
         const won = row.querySelector('.p-win').checked;
+
+        if (!fighter) {
+          alert('Selecciona o escribe un personaje para cada jugador.');
+          return;
+        }
         if (won) hasWinner = true;
         participants.push({ player, fighter, won });
-      });
+      }
 
       if (!hasWinner) {
         alert('Marca al menos un ganador antes de guardar la partida.');
