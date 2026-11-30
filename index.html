@@ -22,19 +22,27 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; max-width: 1060px; margin: 0 auto; }
 
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; position: relative; }
     h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
     h1 span { color: var(--primary); }
     h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--accent); }
 
-    .actions-top { display: flex; flex-wrap: wrap; gap: 8px; }
+    /* Menú de engranaje */
+    .settings-wrapper { position: relative; }
+    .btn-gear { background: var(--surface); color: var(--text); border: 1px solid var(--border); width: 42px; height: 42px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; cursor: pointer; transition: 0.2s; }
+    .btn-gear:hover { background: var(--surface-hover); border-color: #555; }
+
+    .gear-menu { display: none; position: absolute; right: 0; top: 48px; width: 220px; background: #232323; border: 1px solid #404040; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); z-index: 50; padding: 6px; }
+    .gear-menu.open { display: block; }
+    .gear-item { width: 100%; background: transparent; color: var(--text); text-align: left; padding: 9px 12px; border-radius: 6px; font-size: 0.88rem; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer; border: none; }
+    .gear-item:hover { background: var(--surface-hover); }
+    .gear-divider { height: 1px; background: var(--border); margin: 5px 0; }
+
     button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { background: #333; }
-    .btn-accent { background: rgba(244, 162, 97, 0.15); color: var(--accent); border: 1px solid rgba(244, 162, 97, 0.35); }
-    .btn-accent:hover { background: rgba(244, 162, 97, 0.25); }
     .btn-danger { background: transparent; color: #ff6b6b; padding: 4px 8px; font-size: 0.8rem; }
     .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
 
@@ -50,15 +58,22 @@
     input, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; }
     input:focus, select:focus { outline: none; border-color: var(--primary); }
 
-    .add-fighter-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-    .add-fighter-box input { flex: 1; min-width: 200px; }
-
     .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
     .fighter-input-group { display: flex; gap: 6px; }
     .fighter-input-group select { flex: 1; }
     .fighter-input-group input { flex: 1; }
     .winner-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; }
     .winner-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
+
+    /* Recuadros 2v2 */
+    .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .team-box { background: #171717; border: 1px solid #303030; border-radius: 8px; padding: 12px; }
+    .team-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2a2a2a; }
+    .team-title { font-weight: 700; color: var(--accent); font-size: 0.98rem; }
+    .team-win-check { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+    .team-win-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
+    .team-player-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .team-player-row:last-child { margin-bottom: 0; }
 
     .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -80,9 +95,16 @@
     .match-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
     .empty { color: var(--text-muted); font-size: 0.9rem; font-style: italic; padding: 8px 0; }
 
+    /* Modal rápido */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--surface); border: 1px solid #444; border-radius: var(--radius); width: 100%; max-width: 400px; padding: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
     @media (max-width: 640px) {
       .participant-row { grid-template-columns: 1fr; }
       .fighter-input-group { flex-direction: column; }
+      .team-player-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -90,13 +112,32 @@
 
   <header>
     <h1><span>UNMATCHED</span> · Registro de Batallas</h1>
-    <div class="actions-top">
-      <button class="btn-accent" onclick="loadSampleData()">Cargar ejemplo</button>
-      <button class="btn-secondary" onclick="exportData()">Exportar JSON</button>
-      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+    <div class="settings-wrapper">
+      <button type="button" class="btn-gear" id="gearBtn" onclick="toggleGearMenu(event)" title="Ajustes y gestión" aria-label="Ajustes y gestión">⚙</button>
+      <div class="gear-menu" id="gearMenu">
+        <button type="button" class="gear-item" onclick="openAddModal('player')">+ Agregar Jugador</button>
+        <button type="button" class="gear-item" onclick="openAddModal('fighter')">+ Agregar Personaje</button>
+        <button type="button" class="gear-item" onclick="openAddModal('map')">+ Agregar Mapa</button>
+        <div class="gear-divider"></div>
+        <button type="button" class="gear-item" onclick="exportData(); closeGearMenu();">Exportar JSON</button>
+        <button type="button" class="gear-item" onclick="document.getElementById('importFile').click(); closeGearMenu();">Importar JSON</button>
+      </div>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
     </div>
   </header>
+
+  <!-- Modal para Agregar Jugador / Personaje / Mapa -->
+  <div class="modal-backdrop" id="addModal" onclick="handleBackdropClick(event)">
+    <div class="modal-card">
+      <h2 id="modalTitle">Agregar</h2>
+      <label id="modalLabel" for="modalInput">Nombre</label>
+      <input type="text" id="modalInput" placeholder="" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeAddModal()">Cancelar</button>
+        <button type="button" class="btn-primary" onclick="saveModalItem()">Guardar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Formulario de nueva partida -->
   <section class="card">
@@ -110,21 +151,15 @@
         <div>
           <label for="matchMode">Formato</label>
           <select id="matchMode" onchange="updateParticipantsUI()">
-            <option value="2">1 vs 1 (2 jugadores)</option>
-            <option value="3">Todos contra todos (3 jugadores)</option>
-            <option value="4">2 vs 2 / 4 jugadores</option>
+            <option value="1v1">1v1</option>
+            <option value="FFA 3">FFA 3</option>
+            <option value="FFA 4">FFA 4</option>
+            <option value="2v2">2v2</option>
           </select>
         </div>
         <div>
           <label for="matchMap">Mapa (opcional)</label>
-          <select id="matchMap">
-            <option value="">Sin mapa / Nota...</option>
-            <option value="Soho">Soho</option>
-            <option value="Baskerville Manor">Baskerville Manor</option>
-            <option value="King Solomon's Mine">King Solomon's Mine</option>
-            <option value="Venice">Venice</option>
-            <option value="Santa's Workshop">Santa's Workshop</option>
-          </select>
+          <select id="matchMap"></select>
         </div>
       </div>
 
@@ -137,11 +172,6 @@
         <button type="submit" class="btn-primary">Guardar partida</button>
       </div>
     </form>
-
-    <div class="add-fighter-box">
-      <input type="text" id="newFighterName" placeholder="Escribir nuevo personaje para agregar a la lista..." />
-      <button type="button" class="btn-secondary" onclick="addFighterToList()">Agregar personaje</button>
-    </div>
   </section>
 
   <!-- Tablas de estadísticas -->
@@ -164,7 +194,7 @@
       <div class="filter-inline">
         <label for="matrixModeFilter">Enfrentamientos:</label>
         <select id="matrixModeFilter" onchange="renderMatchupMatrix()">
-          <option value="1v1">Solo duelos 1 vs 1</option>
+          <option value="1v1">Solo duelos 1v1</option>
           <option value="all">Todos los enfrentamientos</option>
         </select>
       </div>
@@ -181,7 +211,9 @@
 
   <script>
     const STORAGE_KEY = 'unmatched_matches_v1';
+    const PLAYERS_KEY = 'unmatched_custom_players_v1';
     const FIGHTERS_KEY = 'unmatched_custom_fighters_v1';
+    const MAPS_KEY = 'unmatched_custom_maps_v1';
 
     const BASE_FIGHTERS = [
       "Sherlock Holmes",
@@ -196,6 +228,14 @@
       "Pandora"
     ];
 
+    const BASE_MAPS = [
+      "Soho",
+      "Baskerville Manor",
+      "King Solomon's Mine",
+      "Venice",
+      "Santa's Workshop"
+    ];
+
     const LEGACY_EXTRA_FIGHTERS = new Set([
       "King Arthur", "Alice", "Medusa", "Sinbad", "Bigfoot", "Robin Hood",
       "Bruce Lee", "InGen (Muldoon)", "Raptors", "Beowulf", "Little Red Riding Hood",
@@ -206,76 +246,119 @@
       "Hamlet", "Titania"
     ]);
 
-    const SAMPLE_MATCHES = [
-      {
-        id: 1700000006,
-        date: "2026-11-28",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Baskerville Manor",
-        participants: [
-          { player: "Tomás", fighter: "Sherlock Holmes", won: true },
-          { player: "Simón", fighter: "Dracula", won: false }
-        ]
-      },
-      {
-        id: 1700000005,
-        date: "2026-11-26",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Venice",
-        participants: [
-          { player: "María Jesús", fighter: "The Genie", won: true },
-          { player: "Tomás", fighter: "Houdini", won: false }
-        ]
-      },
-      {
-        id: 1700000004,
-        date: "2026-11-24",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "King Solomon's Mine",
-        participants: [
-          { player: "Joaquín", fighter: "Chupacabra", won: true },
-          { player: "Simón", fighter: "Blackbeard", won: false }
-        ]
-      },
-      {
-        id: 1700000003,
-        date: "2026-11-21",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Soho",
-        participants: [
-          { player: "Tomás", fighter: "Jekyll & Hyde", won: true },
-          { player: "María Jesús", fighter: "Invisible Man", won: false }
-        ]
-      },
-      {
-        id: 1700000002,
-        date: "2026-11-18",
-        mode: "1 vs 1 (2 jugadores)",
-        map: "Santa's Workshop",
-        participants: [
-          { player: "Simón", fighter: "Loki", won: false },
-          { player: "Joaquín", fighter: "Pandora", won: true }
-        ]
-      },
-      {
-        id: 1700000001,
-        date: "2026-11-15",
-        mode: "Todos contra todos (3 jugadores)",
-        map: "Soho",
-        participants: [
-          { player: "Tomás", fighter: "Sherlock Holmes", won: true },
-          { player: "Simón", fighter: "Loki", won: false },
-          { player: "Joaquín", fighter: "Blackbeard", won: false }
-        ]
-      }
-    ];
-
     let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let extraPlayers = JSON.parse(localStorage.getItem(PLAYERS_KEY)) || [];
     let extraFighters = (JSON.parse(localStorage.getItem(FIGHTERS_KEY)) || [])
       .filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
+    let extraMaps = JSON.parse(localStorage.getItem(MAPS_KEY)) || [];
+
     localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
 
+    let currentModalType = null;
+
     document.getElementById('matchDate').valueAsDate = new Date();
+
+    /* Menú engranaje */
+    function toggleGearMenu(e) {
+      e.stopPropagation();
+      document.getElementById('gearMenu').classList.toggle('open');
+    }
+
+    function closeGearMenu() {
+      document.getElementById('gearMenu').classList.remove('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.querySelector('.settings-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeGearMenu();
+      }
+    });
+
+    /* Modal agregar Jugador / Personaje / Mapa */
+    function openAddModal(type) {
+      closeGearMenu();
+      currentModalType = type;
+      const titleEl = document.getElementById('modalTitle');
+      const labelEl = document.getElementById('modalLabel');
+      const inputEl = document.getElementById('modalInput');
+
+      if (type === 'player') {
+        titleEl.textContent = 'Agregar Jugador';
+        labelEl.textContent = 'Nombre del jugador';
+        inputEl.placeholder = 'Ej. Tomás';
+      } else if (type === 'fighter') {
+        titleEl.textContent = 'Agregar Personaje';
+        labelEl.textContent = 'Nombre del luchador';
+        inputEl.placeholder = 'Ej. Beowulf';
+      } else if (type === 'map') {
+        titleEl.textContent = 'Agregar Mapa';
+        labelEl.textContent = 'Nombre del mapa';
+        inputEl.placeholder = 'Ej. Heorot';
+      }
+
+      inputEl.value = '';
+      document.getElementById('addModal').classList.add('open');
+      setTimeout(() => inputEl.focus(), 20);
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.remove('open');
+      currentModalType = null;
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === 'addModal') closeAddModal();
+    }
+
+    function saveModalItem() {
+      const inputEl = document.getElementById('modalInput');
+      const val = inputEl.value.trim();
+      if (!val || !currentModalType) return;
+
+      if (currentModalType === 'player') {
+        const existing = new Set(getAllPlayers().map(p => p.toLowerCase()));
+        if (!existing.has(val.toLowerCase())) {
+          extraPlayers.push(val);
+          localStorage.setItem(PLAYERS_KEY, JSON.stringify(extraPlayers));
+        }
+        updateDatalists();
+      } else if (currentModalType === 'fighter') {
+        const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
+        if (!existing.has(val.toLowerCase())) {
+          extraFighters.push(val);
+          localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+        }
+        updateDatalists();
+        refreshFighterSelectsPreservingValues();
+      } else if (currentModalType === 'map') {
+        const existing = new Set(getAllMaps().map(m => m.toLowerCase()));
+        if (!existing.has(val.toLowerCase())) {
+          extraMaps.push(val);
+          localStorage.setItem(MAPS_KEY, JSON.stringify(extraMaps));
+        }
+        renderMapSelect(val);
+      }
+
+      closeAddModal();
+    }
+
+    document.getElementById('modalInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveModalItem();
+      } else if (e.key === 'Escape') {
+        closeAddModal();
+      }
+    });
+
+    function getAllPlayers() {
+      const set = new Set(extraPlayers);
+      matches.forEach(m => m.participants.forEach(p => {
+        if (p.player) set.add(p.player);
+      }));
+      return [...set].sort((a, b) => a.localeCompare(b));
+    }
 
     function getAllFighters() {
       const set = new Set([...BASE_FIGHTERS, ...extraFighters]);
@@ -287,40 +370,140 @@
       return [...set];
     }
 
-    function addFighterToList() {
-      const input = document.getElementById('newFighterName');
-      const name = input.value.trim();
-      if (!name) return;
-
-      const existing = new Set([...BASE_FIGHTERS, ...extraFighters].map(f => f.toLowerCase()));
-      if (!existing.has(name.toLowerCase())) {
-        extraFighters.push(name);
-        localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-      }
-
-      input.value = '';
-      updateParticipantsUI();
-      updateDatalists();
+    function getAllMaps() {
+      const set = new Set([...BASE_MAPS, ...extraMaps]);
+      matches.forEach(m => {
+        if (m.map) set.add(m.map);
+      });
+      return [...set];
     }
 
-    document.getElementById('newFighterName').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addFighterToList();
-      }
-    });
+    function renderMapSelect(selectedValue = '') {
+      const select = document.getElementById('matchMap');
+      const prev = selectedValue || select.value;
+      const maps = getAllMaps();
+      select.innerHTML = `<option value="">Sin mapa / Nota...</option>` +
+        maps.map(mp => `<option value="${escapeHtml(mp)}">${escapeHtml(mp)}</option>`).join('');
+      if (prev) select.value = prev;
+    }
+
+    function buildFighterSelectHtml(fighters, selectedVal = '') {
+      const optionsHtml = fighters.map(f => {
+        const sel = f === selectedVal ? ' selected' : '';
+        return `<option value="${escapeHtml(f)}"${sel}>${escapeHtml(f)}</option>`;
+      }).join('');
+      return `
+        <select class="p-fighter-select" onchange="syncFighterInput(this)">
+          <option value="">Elegir luchador...</option>
+          ${optionsHtml}
+          <option value="__custom__">Otro (escribir)...</option>
+        </select>
+        <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" style="display:none;" />
+      `;
+    }
+
+    function refreshFighterSelectsPreservingValues() {
+      const fighters = getAllFighters();
+      document.querySelectorAll('.fighter-input-group').forEach(group => {
+        const sel = group.querySelector('.p-fighter-select');
+        const inp = group.querySelector('.p-fighter');
+        const current = sel.value === '__custom__' ? inp.value : sel.value;
+        const isCustom = current && !fighters.includes(current);
+
+        group.innerHTML = buildFighterSelectHtml(fighters, isCustom ? '__custom__' : current);
+        if (isCustom) {
+          const newSel = group.querySelector('.p-fighter-select');
+          const newInp = group.querySelector('.p-fighter');
+          newSel.value = '__custom__';
+          newInp.style.display = 'block';
+          newInp.value = current;
+        }
+      });
+    }
+
+    function enforceSingleWinner(checkbox) {
+      const mode = document.getElementById('matchMode').value;
+      if (mode === '2v2') return;
+      if (!checkbox.checked) return;
+
+      document.querySelectorAll('.p-win').forEach(cb => {
+        if (cb !== checkbox) cb.checked = false;
+      });
+    }
 
     function updateParticipantsUI() {
-      const count = parseInt(document.getElementById('matchMode').value, 10);
+      const mode = document.getElementById('matchMode').value;
       const container = document.getElementById('participantsContainer');
       const fighters = getAllFighters();
       container.innerHTML = '';
 
-      for (let i = 0; i < count; i++) {
-        const optionsHtml = fighters
-          .map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
-          .join('');
+      if (mode === '2v2') {
+        container.innerHTML = `
+          <div class="teams-grid">
+            <div class="team-box" data-team="1">
+              <div class="team-header">
+                <span class="team-title">Equipo 1</span>
+                <label class="team-win-check">
+                  <input type="checkbox" class="team-win" /> Victoria Equipo 1
+                </label>
+              </div>
+              <div class="team-player-row" data-player-index="0">
+                <div>
+                  <label>Jugador 1</label>
+                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 1" required />
+                </div>
+                <div>
+                  <label>Personaje</label>
+                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                </div>
+              </div>
+              <div class="team-player-row" data-player-index="1">
+                <div>
+                  <label>Jugador 2</label>
+                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 2" required />
+                </div>
+                <div>
+                  <label>Personaje</label>
+                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                </div>
+              </div>
+            </div>
 
+            <div class="team-box" data-team="2">
+              <div class="team-header">
+                <span class="team-title">Equipo 2</span>
+                <label class="team-win-check">
+                  <input type="checkbox" class="team-win" /> Victoria Equipo 2
+                </label>
+              </div>
+              <div class="team-player-row" data-player-index="2">
+                <div>
+                  <label>Jugador 3</label>
+                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 3" required />
+                </div>
+                <div>
+                  <label>Personaje</label>
+                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                </div>
+              </div>
+              <div class="team-player-row" data-player-index="3">
+                <div>
+                  <label>Jugador 4</label>
+                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 4" required />
+                </div>
+                <div>
+                  <label>Personaje</label>
+                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const count = mode === '1v1' ? 2 : mode === 'FFA 3' ? 3 : 4;
+      for (let i = 0; i < count; i++) {
         const row = document.createElement('div');
         row.className = 'participant-row';
         row.innerHTML = `
@@ -330,17 +513,10 @@
           </div>
           <div>
             <label>Personaje</label>
-            <div class="fighter-input-group">
-              <select class="p-fighter-select" onchange="syncFighterInput(this)">
-                <option value="">Elegir luchador...</option>
-                ${optionsHtml}
-                <option value="__custom__">Otro (escribir)...</option>
-              </select>
-              <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" style="display:none;" />
-            </div>
+            <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
           </div>
           <label class="winner-check" title="Marcar si ganó">
-            <input type="checkbox" class="p-win" /> Ganó
+            <input type="checkbox" class="p-win" onchange="enforceSingleWinner(this)" /> Ganó
           </label>
         `;
         container.appendChild(row);
@@ -348,8 +524,8 @@
     }
 
     function syncFighterInput(selectEl) {
-      const row = selectEl.closest('.participant-row');
-      const inputEl = row.querySelector('.p-fighter');
+      const group = selectEl.closest('.fighter-input-group');
+      const inputEl = group.querySelector('.p-fighter');
       if (selectEl.value === '__custom__') {
         inputEl.style.display = 'block';
         inputEl.value = '';
@@ -361,64 +537,88 @@
     }
 
     function updateDatalists() {
-      const players = new Set();
-      matches.forEach(m => {
-        m.participants.forEach(p => {
-          if (p.player) players.add(p.player);
-        });
-      });
-
-      document.getElementById('playersList').innerHTML = [...players].sort()
+      document.getElementById('playersList').innerHTML = getAllPlayers()
         .map(p => `<option value="${escapeHtml(p)}">`).join('');
 
       document.getElementById('fightersList').innerHTML = getAllFighters()
         .map(f => `<option value="${escapeHtml(f)}">`).join('');
     }
 
-    function loadSampleData() {
-      if (matches.length > 0) {
-        const ok = confirm('Ya tienes partidas guardadas. ¿Quieres reemplazarlas con las partidas de ejemplo?');
-        if (!ok) return;
-      }
-      matches = JSON.parse(JSON.stringify(SAMPLE_MATCHES));
-      saveAndRender();
-    }
-
     document.getElementById('matchForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const date = document.getElementById('matchDate').value;
-      const mode = document.getElementById('matchMode').options[document.getElementById('matchMode').selectedIndex].text;
+      const mode = document.getElementById('matchMode').value;
       const map = document.getElementById('matchMap').value;
 
-      const rows = document.querySelectorAll('.participant-row');
       const participants = [];
-      let hasWinner = false;
+      let winnersCount = 0;
 
-      for (const row of rows) {
-        const player = row.querySelector('.p-name').value.trim();
-        const selectVal = row.querySelector('.p-fighter-select').value;
-        const inputVal = row.querySelector('.p-fighter').value.trim();
-        const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
-        const won = row.querySelector('.p-win').checked;
+      if (mode === '2v2') {
+        const teamBoxes = document.querySelectorAll('.team-box');
+        for (const box of teamBoxes) {
+          const teamNum = parseInt(box.dataset.team, 10);
+          const teamWon = box.querySelector('.team-win').checked;
+          if (teamWon) winnersCount += 1;
 
-        if (!fighter) {
-          alert('Selecciona o escribe un personaje para cada jugador.');
-          return;
-        }
-        if (selectVal === '__custom__' && fighter) {
-          const existing = new Set([...BASE_FIGHTERS, ...extraFighters].map(f => f.toLowerCase()));
-          if (!existing.has(fighter.toLowerCase())) {
-            extraFighters.push(fighter);
-            localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+          const playerRows = box.querySelectorAll('.team-player-row');
+          for (const pRow of playerRows) {
+            const player = pRow.querySelector('.p-name').value.trim();
+            const selectVal = pRow.querySelector('.p-fighter-select').value;
+            const inputVal = pRow.querySelector('.p-fighter').value.trim();
+            const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
+
+            if (!fighter) {
+              alert('Selecciona o escribe un personaje para cada jugador.');
+              return;
+            }
+            if (selectVal === '__custom__' && fighter) {
+              const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
+              if (!existing.has(fighter.toLowerCase())) {
+                extraFighters.push(fighter);
+                localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+              }
+            }
+
+            participants.push({ player, fighter, won: teamWon, team: teamNum });
           }
         }
-        if (won) hasWinner = true;
-        participants.push({ player, fighter, won });
-      }
 
-      if (!hasWinner) {
-        alert('Marca al menos un ganador antes de guardar la partida.');
-        return;
+        if (winnersCount === 0) {
+          alert('Marca al menos un equipo ganador antes de guardar la partida.');
+          return;
+        }
+      } else {
+        const rows = document.querySelectorAll('.participant-row');
+        for (const row of rows) {
+          const player = row.querySelector('.p-name').value.trim();
+          const selectVal = row.querySelector('.p-fighter-select').value;
+          const inputVal = row.querySelector('.p-fighter').value.trim();
+          const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
+          const won = row.querySelector('.p-win').checked;
+
+          if (!fighter) {
+            alert('Selecciona o escribe un personaje para cada jugador.');
+            return;
+          }
+          if (selectVal === '__custom__' && fighter) {
+            const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
+            if (!existing.has(fighter.toLowerCase())) {
+              extraFighters.push(fighter);
+              localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+            }
+          }
+          if (won) winnersCount += 1;
+          participants.push({ player, fighter, won });
+        }
+
+        if (winnersCount === 0) {
+          alert('Marca un ganador antes de guardar la partida.');
+          return;
+        }
+        if (winnersCount > 1) {
+          alert('En este formato solo puede haber un ganador.');
+          return;
+        }
       }
 
       matches.unshift({
@@ -443,7 +643,7 @@
     function saveAndRender() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
       updateDatalists();
-      updateParticipantsUI();
+      renderMapSelect();
       renderStats();
       renderMatchupMatrix();
       renderHistory();
@@ -513,7 +713,7 @@
 
       matches.forEach(m => {
         const ps = m.participants;
-        if (modeFilter === '1v1' && ps.length !== 2) return;
+        if (modeFilter === '1v1' && m.mode !== '1v1') return;
 
         ps.forEach(p => fightersSet.add(p.fighter));
 
@@ -539,7 +739,7 @@
       const fighters = [...fightersSet].sort();
       if (fighters.length < 2) {
         const emptyMsg = modeFilter === '1v1'
-          ? 'Registra duelos 1 vs 1 con al menos 2 personajes distintos para ver la matriz.'
+          ? 'Registra duelos 1v1 con al menos 2 personajes distintos para ver la matriz.'
           : 'Registra partidas con al menos 2 personajes distintos para ver la matriz.';
         container.innerHTML = `<p class="empty">${emptyMsg}</p>`;
         return;
@@ -588,10 +788,24 @@
       }
 
       container.innerHTML = matches.map(m => {
-        const playersHtml = m.participants.map(p => {
-          const text = `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
-          return p.won ? `<span class="badge-win">★ ${text}</span>` : text;
-        }).join(' vs ');
+        let playersHtml = '';
+
+        if (m.mode === '2v2') {
+          const t1 = m.participants.filter(p => p.team === 1);
+          const t2 = m.participants.filter(p => p.team === 2);
+          const fmtTeam = (label, list) => {
+            const won = list.some(p => p.won);
+            const names = list.map(p => `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`).join(' + ');
+            const badge = won ? `<span class="badge-win">★ ${label}: ${names}</span>` : `<span>${label}: ${names}</span>`;
+            return badge;
+          };
+          playersHtml = `${fmtTeam('Equipo 1', t1)} &nbsp;vs&nbsp; ${fmtTeam('Equipo 2', t2)}`;
+        } else {
+          playersHtml = m.participants.map(p => {
+            const text = `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
+            return p.won ? `<span class="badge-win">★ ${text}</span>` : text;
+          }).join(' vs ');
+        }
 
         return `
           <div class="match-item">
@@ -606,7 +820,13 @@
     }
 
     function exportData() {
-      const blob = new Blob([JSON.stringify(matches, null, 2)], { type: 'application/json' });
+      const payload = {
+        matches,
+        customPlayers: extraPlayers,
+        customFighters: extraFighters,
+        customMaps: extraMaps
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -624,18 +844,37 @@
           const imported = JSON.parse(e.target.result);
           if (Array.isArray(imported)) {
             matches = imported;
-            saveAndRender();
-            alert('Historial importado correctamente.');
+          } else if (imported && Array.isArray(imported.matches)) {
+            matches = imported.matches;
+            if (Array.isArray(imported.customPlayers)) {
+              extraPlayers = imported.customPlayers;
+              localStorage.setItem(PLAYERS_KEY, JSON.stringify(extraPlayers));
+            }
+            if (Array.isArray(imported.customFighters)) {
+              extraFighters = imported.customFighters.filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
+              localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+            }
+            if (Array.isArray(imported.customMaps)) {
+              extraMaps = imported.customMaps;
+              localStorage.setItem(MAPS_KEY, JSON.stringify(extraMaps));
+            }
+          } else {
+            alert('El archivo no tiene un formato válido.');
+            return;
           }
+          saveAndRender();
+          updateParticipantsUI();
+          alert('Historial importado correctamente.');
         } catch {
           alert('El archivo no tiene un formato válido.');
         }
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
     updateParticipantsUI();
