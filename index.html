@@ -50,6 +50,9 @@
     input, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; }
     input:focus, select:focus { outline: none; border-color: var(--primary); }
 
+    .add-fighter-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .add-fighter-box input { flex: 1; min-width: 200px; }
+
     .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
     .fighter-input-group { display: flex; gap: 6px; }
     .fighter-input-group select { flex: 1; }
@@ -113,8 +116,15 @@
           </select>
         </div>
         <div>
-          <label for="matchMap">Mapa / Nota (opcional)</label>
-          <input type="text" id="matchMap" list="mapsList" placeholder="Selecciona o escribe un mapa..." />
+          <label for="matchMap">Mapa (opcional)</label>
+          <select id="matchMap">
+            <option value="">Sin mapa / Nota...</option>
+            <option value="Soho">Soho</option>
+            <option value="Baskerville Manor">Baskerville Manor</option>
+            <option value="King Solomon's Mine">King Solomon's Mine</option>
+            <option value="Venice">Venice</option>
+            <option value="Santa's Workshop">Santa's Workshop</option>
+          </select>
         </div>
       </div>
 
@@ -122,12 +132,16 @@
 
       <datalist id="playersList"></datalist>
       <datalist id="fightersList"></datalist>
-      <datalist id="mapsList"></datalist>
 
       <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
         <button type="submit" class="btn-primary">Guardar partida</button>
       </div>
     </form>
+
+    <div class="add-fighter-box">
+      <input type="text" id="newFighterName" placeholder="Escribir nuevo personaje para agregar a la lista..." />
+      <button type="button" class="btn-secondary" onclick="addFighterToList()">Agregar personaje</button>
+    </div>
   </section>
 
   <!-- Tablas de estadísticas -->
@@ -167,8 +181,9 @@
 
   <script>
     const STORAGE_KEY = 'unmatched_matches_v1';
+    const FIGHTERS_KEY = 'unmatched_custom_fighters_v1';
 
-    const DEFAULT_FIGHTERS = [
+    const BASE_FIGHTERS = [
       "Sherlock Holmes",
       "Dracula",
       "Invisible Man",
@@ -181,12 +196,15 @@
       "Pandora"
     ];
 
-    const DEFAULT_MAPS = [
-      "Baskerville Manor",
-      "SoHo",
-      "Constantinople",
-      "Staffordshire Moor"
-    ];
+    const LEGACY_EXTRA_FIGHTERS = new Set([
+      "King Arthur", "Alice", "Medusa", "Sinbad", "Bigfoot", "Robin Hood",
+      "Bruce Lee", "InGen (Muldoon)", "Raptors", "Beowulf", "Little Red Riding Hood",
+      "Achilles", "Bloody Mary", "Sun Wukong", "Yennenga", "Daredevil", "Bullseye",
+      "Elektra", "Ghost Rider", "Luke Cage", "Moon Knight", "T. Rex", "Dr. Sattler",
+      "Nikola Tesla", "Dr. Jill Trent", "Annie Christmas", "Golden Bat",
+      "Tomoe Gozen", "Oda Nobunaga", "Shakespeare", "The Wayward Sisters",
+      "Hamlet", "Titania"
+    ]);
 
     const SAMPLE_MATCHES = [
       {
@@ -203,7 +221,7 @@
         id: 1700000005,
         date: "2026-11-26",
         mode: "1 vs 1 (2 jugadores)",
-        map: "Constantinople",
+        map: "Venice",
         participants: [
           { player: "María Jesús", fighter: "The Genie", won: true },
           { player: "Tomás", fighter: "Houdini", won: false }
@@ -213,7 +231,7 @@
         id: 1700000004,
         date: "2026-11-24",
         mode: "1 vs 1 (2 jugadores)",
-        map: "Staffordshire Moor",
+        map: "King Solomon's Mine",
         participants: [
           { player: "Joaquín", fighter: "Chupacabra", won: true },
           { player: "Simón", fighter: "Blackbeard", won: false }
@@ -223,7 +241,7 @@
         id: 1700000003,
         date: "2026-11-21",
         mode: "1 vs 1 (2 jugadores)",
-        map: "SoHo",
+        map: "Soho",
         participants: [
           { player: "Tomás", fighter: "Jekyll & Hyde", won: true },
           { player: "María Jesús", fighter: "Invisible Man", won: false }
@@ -233,7 +251,7 @@
         id: 1700000002,
         date: "2026-11-18",
         mode: "1 vs 1 (2 jugadores)",
-        map: "Baskerville Manor",
+        map: "Santa's Workshop",
         participants: [
           { player: "Simón", fighter: "Loki", won: false },
           { player: "Joaquín", fighter: "Pandora", won: true }
@@ -243,7 +261,7 @@
         id: 1700000001,
         date: "2026-11-15",
         mode: "Todos contra todos (3 jugadores)",
-        map: "Constantinople",
+        map: "Soho",
         participants: [
           { player: "Tomás", fighter: "Sherlock Holmes", won: true },
           { player: "Simón", fighter: "Loki", won: false },
@@ -253,24 +271,44 @@
     ];
 
     let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let extraFighters = (JSON.parse(localStorage.getItem(FIGHTERS_KEY)) || [])
+      .filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
+    localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
 
     document.getElementById('matchDate').valueAsDate = new Date();
 
     function getAllFighters() {
-      const set = new Set(DEFAULT_FIGHTERS);
+      const set = new Set([...BASE_FIGHTERS, ...extraFighters]);
       matches.forEach(m => m.participants.forEach(p => {
-        if (p.fighter) set.add(p.fighter);
+        if (p.fighter && !LEGACY_EXTRA_FIGHTERS.has(p.fighter)) {
+          set.add(p.fighter);
+        }
       }));
-      return [...set].sort();
+      return [...set];
     }
 
-    function getAllMaps() {
-      const set = new Set(DEFAULT_MAPS);
-      matches.forEach(m => {
-        if (m.map) set.add(m.map);
-      });
-      return [...set].sort();
+    function addFighterToList() {
+      const input = document.getElementById('newFighterName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const existing = new Set([...BASE_FIGHTERS, ...extraFighters].map(f => f.toLowerCase()));
+      if (!existing.has(name.toLowerCase())) {
+        extraFighters.push(name);
+        localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+      }
+
+      input.value = '';
+      updateParticipantsUI();
+      updateDatalists();
     }
+
+    document.getElementById('newFighterName').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addFighterToList();
+      }
+    });
 
     function updateParticipantsUI() {
       const count = parseInt(document.getElementById('matchMode').value, 10);
@@ -298,7 +336,7 @@
                 ${optionsHtml}
                 <option value="__custom__">Otro (escribir)...</option>
               </select>
-              <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" required style="display:none;" />
+              <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" style="display:none;" />
             </div>
           </div>
           <label class="winner-check" title="Marcar si ganó">
@@ -335,9 +373,6 @@
 
       document.getElementById('fightersList').innerHTML = getAllFighters()
         .map(f => `<option value="${escapeHtml(f)}">`).join('');
-
-      document.getElementById('mapsList').innerHTML = getAllMaps()
-        .map(mp => `<option value="${escapeHtml(mp)}">`).join('');
     }
 
     function loadSampleData() {
@@ -353,7 +388,7 @@
       e.preventDefault();
       const date = document.getElementById('matchDate').value;
       const mode = document.getElementById('matchMode').options[document.getElementById('matchMode').selectedIndex].text;
-      const map = document.getElementById('matchMap').value.trim();
+      const map = document.getElementById('matchMap').value;
 
       const rows = document.querySelectorAll('.participant-row');
       const participants = [];
@@ -369,6 +404,13 @@
         if (!fighter) {
           alert('Selecciona o escribe un personaje para cada jugador.');
           return;
+        }
+        if (selectVal === '__custom__' && fighter) {
+          const existing = new Set([...BASE_FIGHTERS, ...extraFighters].map(f => f.toLowerCase()));
+          if (!existing.has(fighter.toLowerCase())) {
+            extraFighters.push(fighter);
+            localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+          }
         }
         if (won) hasWinner = true;
         participants.push({ player, fighter, won });
@@ -401,6 +443,7 @@
     function saveAndRender() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
       updateDatalists();
+      updateParticipantsUI();
       renderStats();
       renderMatchupMatrix();
       renderHistory();
