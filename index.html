@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unmatched · Contador de Victorias</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-hover: #282828;
+      --border: #333333;
+      --primary: #e63946;
+      --primary-hover: #d62839;
+      --accent: #f4a261;
+      --text: #f1faee;
+      --text-muted: #a8a8a8;
+      --win: #2a9d8f;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; max-width: 960px; margin: 0 auto; }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
+    h1 span { color: var(--primary); }
+    h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--accent); }
+
+    .actions-top { display: flex; gap: 8px; }
+    button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #333; }
+    .btn-danger { background: transparent; color: #ff6b6b; padding: 4px 8px; font-size: 0.8rem; }
+    .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
+    .winner-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; }
+    .winner-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
+
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge-win { background: rgba(42, 157, 143, 0.2); color: #4ecdc4; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
+    .match-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+    .match-item:last-child { border-bottom: none; }
+    .match-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+    .empty { color: var(--text-muted); font-size: 0.9rem; font-style: italic; padding: 8px 0; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span>UNMATCHED</span> · Registro de Batallas</h1>
+    <div class="actions-top">
+      <button class="btn-secondary" onclick="exportData()">Exportar JSON</button>
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+    </div>
+  </header>
+
+  <!-- Formulario de nueva partida -->
+  <section class="card">
+    <h2>Registrar nueva partida</h2>
+    <form id="matchForm">
+      <div class="form-row">
+        <div>
+          <label for="matchDate">Fecha</label>
+          <input type="date" id="matchDate" required />
+        </div>
+        <div>
+          <label for="matchMode">Formato</label>
+          <select id="matchMode" onchange="updateParticipantsUI()">
+            <option value="2">1 vs 1 (2 jugadores)</option>
+            <option value="3">Todos contra todos (3 jugadores)</option>
+            <option value="4">2 vs 2 / 4 jugadores</option>
+          </select>
+        </div>
+        <div>
+          <label for="matchMap">Mapa / Nota (opcional)</label>
+          <input type="text" id="matchMap" placeholder="Ej. Sarpedon, Baskerville..." />
+        </div>
+      </div>
+
+      <div id="participantsContainer"></div>
+
+      <datalist id="playersList"></datalist>
+      <datalist id="fightersList"></datalist>
+
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn-primary">Guardar partida</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Tablas de estadísticas -->
+  <div class="grid-stats">
+    <section class="card">
+      <h2>Estadísticas por Jugador</h2>
+      <div id="playerStatsContainer"></div>
+    </section>
+
+    <section class="card">
+      <h2>Estadísticas por Personaje</h2>
+      <div id="fighterStatsContainer"></div>
+    </section>
+  </div>
+
+  <!-- Historial -->
+  <section class="card">
+    <h2>Historial de Partidas</h2>
+    <div id="historyContainer"></div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'unmatched_matches_v1';
+
+    const DEFAULT_FIGHTERS = [
+      "King Arthur", "Alice", "Medusa", "Sinbad",
+      "Bigfoot", "Robin Hood",
+      "Bruce Lee", "InGen (Muldoon)", "Raptors",
+      "Dracula", "Invisible Man", "Jekyll & Hyde", "Sherlock Holmes",
+      "Beowulf", "Little Red Riding Hood",
+      "Achilles", "Bloody Mary", "Sun Wukong", "Yennenga",
+      "Daredevil", "Bullseye", "Elektra",
+      "Ghost Rider", "Luke Cage", "Moon Knight",
+      "Houdini", "The Genie",
+      "T. Rex", "Dr. Sattler",
+      "Nikola Tesla", "Dr. Jill Trent", "Annie Christmas", "Golden Bat",
+      "Tomoe Gozen", "Oda Nobunaga",
+      "Shakespeare", "The Wayward Sisters", "Hamlet", "Titania"
+    ];
+
+    let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    // Inicializar fecha de hoy
+    document.getElementById('matchDate').valueAsDate = new Date();
+
+    function updateParticipantsUI() {
+      const count = parseInt(document.getElementById('matchMode').value, 10);
+      const container = document.getElementById('participantsContainer');
+      container.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const row = document.createElement('div');
+        row.className = 'participant-row';
+        row.innerHTML = `
+          <div>
+            <label>Jugador ${i + 1}</label>
+            <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador" required />
+          </div>
+          <div>
+            <label>Personaje</label>
+            <input type="text" class="p-fighter" list="fightersList" placeholder="Ej. Medusa" required />
+          </div>
+          <label class="winner-check" title="Marcar si ganó">
+            <input type="checkbox" class="p-win" /> Ganó
+          </label>
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function updateDatalists() {
+      const players = new Set();
+      const fighters = new Set(DEFAULT_FIGHTERS);
+
+      matches.forEach(m => {
+        m.participants.forEach(p => {
+          players.add(p.player);
+          fighters.add(p.fighter);
+        });
+      });
+
+      document.getElementById('playersList').innerHTML = [...players].sort()
+        .map(p => `<option value="${escapeHtml(p)}">`).join('');
+      document.getElementById('fightersList').innerHTML = [...fighters].sort()
+        .map(f => `<option value="${escapeHtml(f)}">`).join('');
+    }
+
+    document.getElementById('matchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('matchDate').value;
+      const mode = document.getElementById('matchMode').options[document.getElementById('matchMode').selectedIndex].text;
+      const map = document.getElementById('matchMap').value.trim();
+
+      const rows = document.querySelectorAll('.participant-row');
+      const participants = [];
+      let hasWinner = false;
+
+      rows.forEach(row => {
+        const player = row.querySelector('.p-name').value.trim();
+        const fighter = row.querySelector('.p-fighter').value.trim();
+        const won = row.querySelector('.p-win').checked;
+        if (won) hasWinner = true;
+        participants.push({ player, fighter, won });
+      });
+
+      if (!hasWinner) {
+        alert('Marca al menos un ganador antes de guardar la partida.');
+        return;
+      }
+
+      matches.unshift({
+        id: Date.now(),
+        date,
+        mode,
+        map,
+        participants
+      });
+
+      saveAndRender();
+      document.getElementById('matchMap').value = '';
+      updateParticipantsUI();
+    });
+
+    function deleteMatch(id) {
+      if (!confirm('¿Eliminar esta partida del historial?')) return;
+      matches = matches.filter(m => m.id !== id);
+      saveAndRender();
+    }
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
+      updateDatalists();
+      renderStats();
+      renderHistory();
+    }
+
+    function renderStats() {
+      const playerMap = {};
+      const fighterMap = {};
+
+      matches.forEach(m => {
+        m.participants.forEach(p => {
+          // Jugador
+          if (!playerMap[p.player]) playerMap[p.player] = { name: p.player, wins: 0, games: 0 };
+          playerMap[p.player].games += 1;
+          if (p.won) playerMap[p.player].wins += 1;
+
+          // Personaje
+          if (!fighterMap[p.fighter]) fighterMap[p.fighter] = { name: p.fighter, wins: 0, games: 0 };
+          fighterMap[p.fighter].games += 1;
+          if (p.won) fighterMap[p.fighter].wins += 1;
+        });
+      });
+
+      renderTable('playerStatsContainer', Object.values(playerMap), 'Jugador');
+      renderTable('fighterStatsContainer', Object.values(fighterMap), 'Personaje');
+    }
+
+    function renderTable(containerId, items, label) {
+      const container = document.getElementById(containerId);
+      if (items.length === 0) {
+        container.innerHTML = `<p class="empty">Aún no hay partidas registradas.</p>`;
+        return;
+      }
+
+      items.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games));
+
+      const rowsHtml = items.map(item => {
+        const rate = Math.round((item.wins / item.games) * 100);
+        return `
+          <tr>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>${item.wins}</td>
+            <td>${item.games}</td>
+            <td>${rate}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>${label}</th>
+              <th>Vic.</th>
+              <th>Part.</th>
+              <th>% Vic.</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      if (matches.length === 0) {
+        container.innerHTML = `<p class="empty">Tu historial aparecerá aquí cuando guardes tu primera batalla.</p>`;
+        return;
+      }
+
+      container.innerHTML = matches.map(m => {
+        const playersHtml = m.participants.map(p => {
+          const text = `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
+          return p.won ? `<span class="badge-win">★ ${text}</span>` : text;
+        }).join(' vs ');
+
+        return `
+          <div class="match-item">
+            <div>
+              <div class="match-meta">${m.date} · ${escapeHtml(m.mode)} ${m.map ? '· ' + escapeHtml(m.map) : ''}</div>
+              <div>${playersHtml}</div>
+            </div>
+            <button class="btn-danger" onclick="deleteMatch(${m.id})">Eliminar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(matches, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `unmatched-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            matches = imported;
+            saveAndRender();
+            alert('Historial importado correctamente.');
+          }
+        } catch {
+          alert('El archivo no tiene un formato válido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    updateParticipantsUI();
+    saveAndRender();
+  </script>
+</body>
+</html>
