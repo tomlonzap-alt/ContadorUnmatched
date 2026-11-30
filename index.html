@@ -75,11 +75,12 @@
     .team-player-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .team-player-row:last-child { margin-bottom: 0; }
 
-    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
     tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .sub-stat { display: block; font-size: 0.76rem; color: var(--text-muted); }
 
     .matrix-table th, .matrix-table td { text-align: center; min-width: 82px; font-size: 0.82rem; padding: 8px 6px; }
     .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; font-weight: 600; min-width: 140px; }
@@ -431,6 +432,13 @@
       });
     }
 
+    function enforceSingleWinningTeam(checkbox) {
+      if (!checkbox.checked) return;
+      document.querySelectorAll('.team-win').forEach(cb => {
+        if (cb !== checkbox) cb.checked = false;
+      });
+    }
+
     function updateParticipantsUI() {
       const mode = document.getElementById('matchMode').value;
       const container = document.getElementById('participantsContainer');
@@ -444,7 +452,7 @@
               <div class="team-header">
                 <span class="team-title">Equipo 1</span>
                 <label class="team-win-check">
-                  <input type="checkbox" class="team-win" /> Victoria Equipo 1
+                  <input type="checkbox" class="team-win" onchange="enforceSingleWinningTeam(this)" /> Victoria Equipo 1
                 </label>
               </div>
               <div class="team-player-row" data-player-index="0">
@@ -473,7 +481,7 @@
               <div class="team-header">
                 <span class="team-title">Equipo 2</span>
                 <label class="team-win-check">
-                  <input type="checkbox" class="team-win" /> Victoria Equipo 2
+                  <input type="checkbox" class="team-win" onchange="enforceSingleWinningTeam(this)" /> Victoria Equipo 2
                 </label>
               </div>
               <div class="team-player-row" data-player-index="2">
@@ -584,7 +592,11 @@
         }
 
         if (winnersCount === 0) {
-          alert('Marca al menos un equipo ganador antes de guardar la partida.');
+          alert('Marca un equipo ganador antes de guardar la partida.');
+          return;
+        }
+        if (winnersCount > 1) {
+          alert('Solo puede haber un equipo ganador.');
           return;
         }
       } else {
@@ -649,15 +661,44 @@
       renderHistory();
     }
 
+    function getBestFighterForPlayer(playerFighterMap) {
+      const entries = Object.entries(playerFighterMap);
+      if (entries.length === 0) return null;
+
+      entries.sort(([, a], [, b]) => {
+        const rateA = a.wins / a.games;
+        const rateB = b.wins / b.games;
+        if (rateB !== rateA) return rateB - rateA;
+        if (b.games !== a.games) return b.games - a.games;
+        return b.wins - a.wins;
+      });
+
+      const [name, stat] = entries[0];
+      return {
+        name,
+        wins: stat.wins,
+        games: stat.games,
+        rate: Math.round((stat.wins / stat.games) * 100)
+      };
+    }
+
     function renderStats() {
       const playerMap = {};
       const fighterMap = {};
 
       matches.forEach(m => {
         m.participants.forEach(p => {
-          if (!playerMap[p.player]) playerMap[p.player] = { name: p.player, wins: 0, games: 0 };
+          if (!playerMap[p.player]) {
+            playerMap[p.player] = { name: p.player, wins: 0, games: 0, byFighter: {} };
+          }
           playerMap[p.player].games += 1;
           if (p.won) playerMap[p.player].wins += 1;
+
+          if (!playerMap[p.player].byFighter[p.fighter]) {
+            playerMap[p.player].byFighter[p.fighter] = { wins: 0, games: 0 };
+          }
+          playerMap[p.player].byFighter[p.fighter].games += 1;
+          if (p.won) playerMap[p.player].byFighter[p.fighter].wins += 1;
 
           if (!fighterMap[p.fighter]) fighterMap[p.fighter] = { name: p.fighter, wins: 0, games: 0 };
           fighterMap[p.fighter].games += 1;
@@ -665,8 +706,51 @@
         });
       });
 
-      renderTable('playerStatsContainer', Object.values(playerMap), 'Jugador');
+      renderPlayerTable('playerStatsContainer', Object.values(playerMap));
       renderTable('fighterStatsContainer', Object.values(fighterMap), 'Personaje');
+    }
+
+    function renderPlayerTable(containerId, items) {
+      const container = document.getElementById(containerId);
+      if (items.length === 0) {
+        container.innerHTML = `<p class="empty">Aún no hay partidas registradas.</p>`;
+        return;
+      }
+
+      items.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games));
+
+      const rowsHtml = items.map(item => {
+        const rate = Math.round((item.wins / item.games) * 100);
+        const best = getBestFighterForPlayer(item.byFighter);
+        const bestHtml = best
+          ? `<strong>${escapeHtml(best.name)}</strong><span class="sub-stat">${best.rate}% (${best.wins}/${best.games})</span>`
+          : '—';
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            <td>${item.wins}</td>
+            <td>${item.games}</td>
+            <td>${rate}%</td>
+            <td>${bestHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Jugador</th>
+              <th>Vic.</th>
+              <th>Part.</th>
+              <th>% Vic.</th>
+              <th>Personaje ganador</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
     }
 
     function renderTable(containerId, items, label) {
