@@ -37,6 +37,11 @@
     .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .card-header h2 { margin-bottom: 0; }
+    .filter-inline { display: flex; align-items: center; gap: 8px; }
+    .filter-inline label { margin-bottom: 0; white-space: nowrap; }
+    .filter-inline select { width: auto; min-width: 210px; padding: 6px 10px; font-size: 0.88rem; }
 
     .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
     label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 4px; }
@@ -128,7 +133,16 @@
 
   <!-- Matriz de Matchups -->
   <section class="card">
-    <h2>Matriz de Matchups (Fila vs. Columna)</h2>
+    <div class="card-header">
+      <h2>Matriz de Matchups (Fila vs. Columna)</h2>
+      <div class="filter-inline">
+        <label for="matrixModeFilter">Enfrentamientos:</label>
+        <select id="matrixModeFilter" onchange="renderMatchupMatrix()">
+          <option value="1v1">Solo duelos 1 vs 1</option>
+          <option value="all">Todos los enfrentamientos</option>
+        </select>
+      </div>
+    </div>
     <p class="match-meta">Muestra victorias y % de winrate del personaje de la fila enfrentando al de la columna.</p>
     <div id="matchupMatrixContainer" style="overflow-x: auto;"></div>
   </section>
@@ -312,11 +326,14 @@
 
     function renderMatchupMatrix() {
       const container = document.getElementById('matchupMatrixContainer');
+      const modeFilter = document.getElementById('matrixModeFilter').value;
       const fightersSet = new Set();
       const stats = {};
 
       matches.forEach(m => {
         const ps = m.participants;
+        if (modeFilter === '1v1' && ps.length !== 2) return;
+
         ps.forEach(p => fightersSet.add(p.fighter));
 
         for (let i = 0; i < ps.length; i++) {
@@ -340,7 +357,10 @@
 
       const fighters = [...fightersSet].sort();
       if (fighters.length < 2) {
-        container.innerHTML = `<p class="empty">Registra partidas con al menos 2 personajes distintos para ver la matriz.</p>`;
+        const emptyMsg = modeFilter === '1v1'
+          ? 'Registra duelos 1 vs 1 con al menos 2 personajes distintos para ver la matriz.'
+          : 'Registra partidas con al menos 2 personajes distintos para ver la matriz.';
+        container.innerHTML = `<p class="empty">${emptyMsg}</p>`;
         return;
       }
 
@@ -409,36 +429,4 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `unmatched-backup-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (Array.isArray(imported)) {
-            matches = imported;
-            saveAndRender();
-            alert('Historial importado correctamente.');
-          }
-        } catch {
-          alert('El archivo no tiene un formato válido.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    updateParticipantsUI();
-    saveAndRender();
-  </script>
-</body>
-</html>
+      a.
