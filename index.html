@@ -166,8 +166,11 @@
           </select>
         </div>
         <div>
-          <label for="matchMap">Mapa (opcional)</label>
-          <select id="matchMap"></select>
+          <label for="matchMap">Mapa</label>
+          <div class="select-custom-group" data-kind="map">
+            <select id="matchMap" required onchange="syncMapCustomInput(this)"></select>
+            <input type="text" id="matchMapCustom" placeholder="Nombre del mapa" style="display:none;" />
+          </div>
         </div>
       </div>
 
@@ -231,6 +234,27 @@
     let currentModalType = null;
 
     document.getElementById('matchDate').valueAsDate = new Date();
+
+    function formatDateDDMMYYYY(rawDate) {
+      if (!rawDate) return '';
+      const str = String(rawDate).trim();
+      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+      }
+      const dmyMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (dmyMatch) {
+        return str;
+      }
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        const dd = String(parsed.getDate()).padStart(2, '0');
+        const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+        const yyyy = parsed.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      return str;
+    }
 
     function setSyncStatus(text, state = '') {
       const el = document.getElementById('syncStatus');
@@ -435,13 +459,47 @@
       }
     });
 
+    function syncMapCustomInput(selectEl) {
+      const customInp = document.getElementById('matchMapCustom');
+      if (selectEl.value === '__custom__') {
+        customInp.style.display = 'block';
+        customInp.value = '';
+        customInp.focus();
+      } else {
+        customInp.style.display = 'none';
+        customInp.value = '';
+      }
+    }
+
+    function resetMapField() {
+      const select = document.getElementById('matchMap');
+      const customInp = document.getElementById('matchMapCustom');
+      select.value = '';
+      customInp.style.display = 'none';
+      customInp.value = '';
+    }
+
     function renderMapSelect(selectedValue = '') {
       const select = document.getElementById('matchMap');
-      const prev = selectedValue || select.value;
+      const customInp = document.getElementById('matchMapCustom');
       const maps = mergeUniquePreserveOrder(dbMaps, []);
-      select.innerHTML = `<option value="">Sin mapa / Nota...</option>` +
-        maps.map(mp => `<option value="${escapeHtml(mp)}">${escapeHtml(mp)}</option>`).join('');
-      if (prev) select.value = prev;
+      const prev = selectedValue || (select.value === '__custom__' ? customInp.value.trim() : select.value);
+
+      select.innerHTML = `<option value="">Elegir mapa...</option>` +
+        maps.map(mp => `<option value="${escapeHtml(mp)}">${escapeHtml(mp)}</option>`).join('') +
+        `<option value="__custom__">Otro (escribir)...</option>`;
+
+      if (prev) {
+        if (maps.includes(prev)) {
+          select.value = prev;
+          customInp.style.display = 'none';
+          customInp.value = '';
+        } else {
+          select.value = '__custom__';
+          customInp.style.display = 'block';
+          customInp.value = prev;
+        }
+      }
     }
 
     function buildSelectHtml(kind, items, selectedVal = '') {
@@ -483,7 +541,7 @@
     function readSelectOrCustomValue(containerEl, selectSelector, inputSelector) {
       const sel = containerEl.querySelector(selectSelector);
       const inp = containerEl.querySelector(inputSelector);
-      if (!sel) return '';
+      if (!sel) return { value: '', isCustom: false };
       if (sel.value === '__custom__') {
         return { value: (inp ? inp.value.trim() : ''), isCustom: true };
       }
@@ -494,30 +552,26 @@
       const players = mergeUniquePreserveOrder(dbPlayers, []);
       const fighters = mergeUniquePreserveOrder(dbFighters, []);
 
-      document.querySelectorAll('.select-custom-group').forEach(group => {
+      document.querySelectorAll('.select-custom-group[data-kind="player"], .select-custom-group[data-kind="fighter"]').forEach(group => {
         const kind = group.dataset.kind;
         const list = kind === 'player' ? players : fighters;
         const sel = group.querySelector('select');
         const inp = group.querySelector('input');
-        const current = sel.value === '__custom__' ? inp.value : sel.value;
+        const current = sel.value === '__custom__' ? inp.value.trim() : sel.value;
         const isCustom = current && !list.includes(current);
 
         group.outerHTML = buildSelectHtml(kind, list, isCustom ? '__custom__' : current);
       });
 
-      if (document.querySelectorAll('.select-custom-group').length > 0) {
-        // Re-asignar valores personalizados si estaban escritos
-        const groups = document.querySelectorAll('.select-custom-group');
-        groups.forEach(group => {
-          const kind = group.dataset.kind;
-          const list = kind === 'player' ? players : fighters;
-          const sel = group.querySelector('select');
-          const inp = group.querySelector('input');
-          if (sel.value === '__custom__' && !list.includes(inp.value)) {
-            inp.style.display = 'block';
-          }
-        });
-      }
+      document.querySelectorAll('.select-custom-group[data-kind="player"], .select-custom-group[data-kind="fighter"]').forEach(group => {
+        const kind = group.dataset.kind;
+        const list = kind === 'player' ? players : fighters;
+        const sel = group.querySelector('select');
+        const inp = group.querySelector('input');
+        if (sel.value === '__custom__' && inp.value && !list.includes(inp.value.trim())) {
+          inp.style.display = 'block';
+        }
+      });
     }
 
     function enforceSingleWinner(checkbox) {
@@ -634,7 +688,14 @@
       e.preventDefault();
       const date = document.getElementById('matchDate').value;
       const mode = document.getElementById('matchMode').value;
-      const map = document.getElementById('matchMap').value;
+      const mapSelect = document.getElementById('matchMap');
+      const mapCustom = document.getElementById('matchMapCustom');
+      const map = mapSelect.value === '__custom__' ? mapCustom.value.trim() : mapSelect.value.trim();
+
+      if (!map) {
+        alert('Selecciona o escribe un mapa antes de guardar la partida.');
+        return;
+      }
 
       const participants = [];
       let winnersCount = 0;
@@ -699,6 +760,8 @@
         }
       }
 
+      if (addCatalogEntry('map', map)) catalogUpdated = true;
+
       const newMatch = {
         id: Date.now(),
         date,
@@ -709,7 +772,7 @@
 
       matches.unshift(newMatch);
       saveLocalOnly();
-      document.getElementById('matchMap').value = '';
+      resetMapField();
       updateParticipantsUI();
 
       await postToCloud({ action: 'addMatch', match: newMatch });
@@ -970,10 +1033,13 @@
           }).join(' vs ');
         }
 
+        const formattedDate = formatDateDDMMYYYY(m.date);
+        const metaParts = [formattedDate, m.mode, m.map].filter(Boolean).map(escapeHtml);
+
         return `
           <div class="match-item">
             <div>
-              <div class="match-meta">${m.date} · ${escapeHtml(m.mode)} ${m.map ? '· ' + escapeHtml(m.map) : ''}</div>
+              <div class="match-meta">${metaParts.join(' · ')}</div>
               <div>${playersHtml}</div>
             </div>
             <button class="btn-danger" onclick="deleteMatch(${m.id})">Eliminar</button>
