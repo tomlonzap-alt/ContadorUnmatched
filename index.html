@@ -146,7 +146,11 @@
       </div>
     </div>
   </div>
-
+  document.addEventListener('input', (e) => {
+  if (e.target.classList.contains('p-fighter-input')) {
+    refreshFighterAvailability();
+    }
+  });
   <!-- Formulario de nueva partida -->
   <section class="card">
     <h2>Registrar nueva partida</h2>
@@ -512,10 +516,12 @@
         const sel = item === selectedVal ? ' selected' : '';
         return `<option value="${escapeHtml(item)}"${sel}>${escapeHtml(item)}</option>`;
       }).join('');
-
+      const onChangeFn = kind === 'fighter'
+        ? 'handleFighterSelectChange(this)'
+        : 'syncCustomInput(this)';
       return `
         <div class="select-custom-group" data-kind="${kind}">
-          <select class="${selectClass}" onchange="syncCustomInput(this)">
+          <select class="${selectClass}" onchange="${onChangeFn}">
             <option value="">${placeholder}</option>
             ${optionsHtml}
             <option value="__custom__">Otro (escribir)...</option>
@@ -591,6 +597,36 @@
       });
     }
 
+    function getSelectedFighters(excludeGroup = null) {
+  const chosen = new Set();
+  document.querySelectorAll('.select-custom-group[data-kind="fighter"]').forEach(group => {
+    if (excludeGroup && group === excludeGroup) return;
+    const sel = group.querySelector('.p-fighter-select');
+    const inp = group.querySelector('.p-fighter-input');
+    const val = (sel && sel.value === '__custom__' ? (inp ? inp.value : '') : (sel ? sel.value : '')).trim();
+    if (val) chosen.add(val.toLowerCase());
+  });
+  return chosen;
+}
+
+function refreshFighterAvailability() {
+  const groups = [...document.querySelectorAll('.select-custom-group[data-kind="fighter"]')];
+  groups.forEach(group => {
+    const sel = group.querySelector('.p-fighter-select');
+    if (!sel) return;
+    const blocked = getSelectedFighters(group);
+
+    [...sel.options].forEach(opt => {
+      if (!opt.value || opt.value === '__custom__') return;
+      const isTaken = blocked.has(opt.value.toLowerCase());
+      opt.disabled = isTaken && opt.value !== sel.value;
+    });
+  });
+}
+    function handleFighterSelectChange(selectEl) {
+  syncCustomInput(selectEl);
+  refreshFighterAvailability();
+}
     function updateParticipantsUI() {
       const mode = document.getElementById('matchMode').value;
       const container = document.getElementById('participantsContainer');
@@ -660,6 +696,7 @@
             </div>
           </div>
         `;
+      refreshFighterAvailability();  
         return;
       }
 
@@ -761,6 +798,16 @@
       }
 
       if (addCatalogEntry('map', map)) catalogUpdated = true;
+
+      const seenFighters = new Set();
+      for (const p of participants) {
+        const key = p.fighter.toLowerCase();
+        if (seenFighters.has(key)) {
+          alert(`No se puede repetir el luchador "${p.fighter}" en la misma partida.`);
+          return;
+        }
+        seenFighters.add(key);
+      }
 
       const newMatch = {
         id: Date.now(),
