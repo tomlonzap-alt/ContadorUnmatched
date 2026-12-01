@@ -64,21 +64,19 @@
     input:focus, select:focus { outline: none; border-color: var(--primary); }
 
     .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
-    .fighter-input-group { display: flex; gap: 6px; }
-    .fighter-input-group select { flex: 1; }
-    .fighter-input-group input { flex: 1; }
+    .select-custom-group { display: flex; flex-direction: column; gap: 6px; }
     .winner-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; }
     .winner-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
 
     /* Recuadros 2v2 */
-    .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
     .team-box { background: #171717; border: 1px solid #303030; border-radius: 8px; padding: 12px; }
     .team-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2a2a2a; }
     .team-title { font-weight: 700; color: var(--accent); font-size: 0.98rem; }
     .team-win-check { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-size: 0.9rem; font-weight: 600; color: var(--text); }
     .team-win-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
-    .team-player-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .team-player-row:last-child { margin-bottom: 0; }
+    .team-player-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #252525; }
+    .team-player-row:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
 
     .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -109,7 +107,6 @@
 
     @media (max-width: 640px) {
       .participant-row { grid-template-columns: 1fr; }
-      .fighter-input-group { flex-direction: column; }
       .team-player-row { grid-template-columns: 1fr; }
     }
   </style>
@@ -176,9 +173,6 @@
 
       <div id="participantsContainer"></div>
 
-      <datalist id="playersList"></datalist>
-      <datalist id="fightersList"></datalist>
-
       <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
         <button type="submit" class="btn-primary">Guardar partida</button>
       </div>
@@ -222,51 +216,17 @@
 
   <script>
     // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT:
-    const SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycby9-6oib4W_Fm8uLDEVa7SWXxwzboAyaOFR4ftMUVStFOlSAbVtG7OwEKh9IBExRHOXnA/exec';
+    const SHEET_WEBAPP_URL = '';
 
     const STORAGE_KEY = 'unmatched_matches_v1';
-    const PLAYERS_KEY = 'unmatched_custom_players_v1';
-    const FIGHTERS_KEY = 'unmatched_custom_fighters_v1';
-    const MAPS_KEY = 'unmatched_custom_maps_v1';
-
-    const BASE_FIGHTERS = [
-      "Sherlock Holmes",
-      "Dracula",
-      "Invisible Man",
-      "Jekyll & Hyde",
-      "Houdini",
-      "The Genie",
-      "Blackbeard",
-      "Chupacabra",
-      "Loki",
-      "Pandora"
-    ];
-
-    const BASE_MAPS = [
-      "Soho",
-      "Baskerville Manor",
-      "King Solomon's Mine",
-      "Venice",
-      "Santa's Workshop"
-    ];
-
-    const LEGACY_EXTRA_FIGHTERS = new Set([
-      "King Arthur", "Alice", "Medusa", "Sinbad", "Bigfoot", "Robin Hood",
-      "Bruce Lee", "InGen (Muldoon)", "Raptors", "Beowulf", "Little Red Riding Hood",
-      "Achilles", "Bloody Mary", "Sun Wukong", "Yennenga", "Daredevil", "Bullseye",
-      "Elektra", "Ghost Rider", "Luke Cage", "Moon Knight", "T. Rex", "Dr. Sattler",
-      "Nikola Tesla", "Dr. Jill Trent", "Annie Christmas", "Golden Bat",
-      "Tomoe Gozen", "Oda Nobunaga", "Shakespeare", "The Wayward Sisters",
-      "Hamlet", "Titania"
-    ]);
+    const PLAYERS_KEY = 'unmatched_db_players_v1';
+    const FIGHTERS_KEY = 'unmatched_db_fighters_v1';
+    const MAPS_KEY = 'unmatched_db_maps_v1';
 
     let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    let extraPlayers = JSON.parse(localStorage.getItem(PLAYERS_KEY)) || [];
-    let extraFighters = (JSON.parse(localStorage.getItem(FIGHTERS_KEY)) || [])
-      .filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
-    let extraMaps = JSON.parse(localStorage.getItem(MAPS_KEY)) || [];
-
-    localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
+    let dbPlayers = JSON.parse(localStorage.getItem(PLAYERS_KEY)) || [];
+    let dbFighters = JSON.parse(localStorage.getItem(FIGHTERS_KEY)) || [];
+    let dbMaps = JSON.parse(localStorage.getItem(MAPS_KEY)) || [];
 
     let currentModalType = null;
 
@@ -280,6 +240,43 @@
 
     function hasCloudConfigured() {
       return typeof SHEET_WEBAPP_URL === 'string' && SHEET_WEBAPP_URL.trim().startsWith('https://');
+    }
+
+    function mergeUniquePreserveOrder(primaryList, secondaryList) {
+      const seen = new Set();
+      const result = [];
+      [...(primaryList || []), ...(secondaryList || [])].forEach(item => {
+        const clean = String(item || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(clean);
+        }
+      });
+      return result;
+    }
+
+    function rebuildCatalogsFromData() {
+      const fromMatchesPlayers = [];
+      const fromMatchesFighters = [];
+      const fromMatchesMaps = [];
+
+      matches.forEach(m => {
+        if (m.map) fromMatchesMaps.push(m.map);
+        (m.participants || []).forEach(p => {
+          if (p.player) fromMatchesPlayers.push(p.player);
+          if (p.fighter) fromMatchesFighters.push(p.fighter);
+        });
+      });
+
+      dbPlayers = mergeUniquePreserveOrder(dbPlayers, fromMatchesPlayers);
+      dbFighters = mergeUniquePreserveOrder(dbFighters, fromMatchesFighters);
+      dbMaps = mergeUniquePreserveOrder(dbMaps, fromMatchesMaps);
+
+      localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
+      localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
+      localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
     }
 
     async function postToCloud(payload) {
@@ -312,21 +309,13 @@
         if (!data.ok) throw new Error(data.error || 'Error al leer');
 
         matches = Array.isArray(data.matches) ? data.matches : [];
-        if (Array.isArray(data.customPlayers)) {
-          extraPlayers = data.customPlayers;
-          localStorage.setItem(PLAYERS_KEY, JSON.stringify(extraPlayers));
-        }
-        if (Array.isArray(data.customFighters)) {
-          extraFighters = data.customFighters.filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
-          localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-        }
-        if (Array.isArray(data.customMaps)) {
-          extraMaps = data.customMaps;
-          localStorage.setItem(MAPS_KEY, JSON.stringify(extraMaps));
-        }
+        dbPlayers = Array.isArray(data.customPlayers) ? data.customPlayers : [];
+        dbFighters = Array.isArray(data.customFighters) ? data.customFighters : [];
+        dbMaps = Array.isArray(data.customMaps) ? data.customMaps : [];
 
+        rebuildCatalogsFromData();
         saveLocalOnly();
-        refreshFighterSelectsPreservingValues();
+        refreshAllSelectsPreservingValues();
         setSyncStatus('Sincronizado con Sheets', 'ok');
       } catch (err) {
         console.error(err);
@@ -366,11 +355,11 @@
       } else if (type === 'fighter') {
         titleEl.textContent = 'Agregar Personaje';
         labelEl.textContent = 'Nombre del luchador';
-        inputEl.placeholder = 'Ej. Beowulf';
+        inputEl.placeholder = 'Ej. Sherlock Holmes';
       } else if (type === 'map') {
         titleEl.textContent = 'Agregar Mapa';
         labelEl.textContent = 'Nombre del mapa';
-        inputEl.placeholder = 'Ej. Heorot';
+        inputEl.placeholder = 'Ej. Soho';
       }
 
       inputEl.value = '';
@@ -387,47 +376,52 @@
       if (e.target.id === 'addModal') closeAddModal();
     }
 
+    function addCatalogEntry(type, rawValue) {
+      const val = String(rawValue || '').trim();
+      if (!val) return false;
+
+      if (type === 'player') {
+        if (!dbPlayers.some(p => p.toLowerCase() === val.toLowerCase())) {
+          dbPlayers.push(val);
+          localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
+          return true;
+        }
+      } else if (type === 'fighter') {
+        if (!dbFighters.some(f => f.toLowerCase() === val.toLowerCase())) {
+          dbFighters.push(val);
+          localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
+          return true;
+        }
+      } else if (type === 'map') {
+        if (!dbMaps.some(m => m.toLowerCase() === val.toLowerCase())) {
+          dbMaps.push(val);
+          localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
+          return true;
+        }
+      }
+      return false;
+    }
+
     async function saveModalItem() {
       const inputEl = document.getElementById('modalInput');
       const val = inputEl.value.trim();
       if (!val || !currentModalType) return;
 
-      let catalogChanged = false;
-
-      if (currentModalType === 'player') {
-        const existing = new Set(getAllPlayers().map(p => p.toLowerCase()));
-        if (!existing.has(val.toLowerCase())) {
-          extraPlayers.push(val);
-          localStorage.setItem(PLAYERS_KEY, JSON.stringify(extraPlayers));
-          catalogChanged = true;
-        }
-        updateDatalists();
-      } else if (currentModalType === 'fighter') {
-        const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
-        if (!existing.has(val.toLowerCase())) {
-          extraFighters.push(val);
-          localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-          catalogChanged = true;
-        }
-        updateDatalists();
-        refreshFighterSelectsPreservingValues();
-      } else if (currentModalType === 'map') {
-        const existing = new Set(getAllMaps().map(m => m.toLowerCase()));
-        if (!existing.has(val.toLowerCase())) {
-          extraMaps.push(val);
-          localStorage.setItem(MAPS_KEY, JSON.stringify(extraMaps));
-          catalogChanged = true;
-        }
-        renderMapSelect(val);
-      }
-
+      const changed = addCatalogEntry(currentModalType, val);
+      const addedType = currentModalType;
       closeAddModal();
-      if (catalogChanged) {
+
+      if (changed) {
+        if (addedType === 'map') {
+          renderMapSelect(val);
+        } else {
+          refreshAllSelectsPreservingValues();
+        }
         await postToCloud({
           action: 'saveCatalogs',
-          customPlayers: extraPlayers,
-          customFighters: extraFighters,
-          customMaps: extraMaps
+          customPlayers: dbPlayers,
+          customFighters: dbFighters,
+          customMaps: dbMaps
         });
       }
     }
@@ -441,73 +435,89 @@
       }
     });
 
-    function getAllPlayers() {
-      const set = new Set(extraPlayers);
-      matches.forEach(m => m.participants.forEach(p => {
-        if (p.player) set.add(p.player);
-      }));
-      return [...set].sort((a, b) => a.localeCompare(b));
-    }
-
-    function getAllFighters() {
-      const set = new Set([...BASE_FIGHTERS, ...extraFighters]);
-      matches.forEach(m => m.participants.forEach(p => {
-        if (p.fighter && !LEGACY_EXTRA_FIGHTERS.has(p.fighter)) {
-          set.add(p.fighter);
-        }
-      }));
-      return [...set];
-    }
-
-    function getAllMaps() {
-      const set = new Set([...BASE_MAPS, ...extraMaps]);
-      matches.forEach(m => {
-        if (m.map) set.add(m.map);
-      });
-      return [...set];
-    }
-
     function renderMapSelect(selectedValue = '') {
       const select = document.getElementById('matchMap');
       const prev = selectedValue || select.value;
-      const maps = getAllMaps();
+      const maps = mergeUniquePreserveOrder(dbMaps, []);
       select.innerHTML = `<option value="">Sin mapa / Nota...</option>` +
         maps.map(mp => `<option value="${escapeHtml(mp)}">${escapeHtml(mp)}</option>`).join('');
       if (prev) select.value = prev;
     }
 
-    function buildFighterSelectHtml(fighters, selectedVal = '') {
-      const optionsHtml = fighters.map(f => {
-        const sel = f === selectedVal ? ' selected' : '';
-        return `<option value="${escapeHtml(f)}"${sel}>${escapeHtml(f)}</option>`;
+    function buildSelectHtml(kind, items, selectedVal = '') {
+      const placeholder = kind === 'player' ? 'Elegir jugador...' : 'Elegir luchador...';
+      const customPlaceholder = kind === 'player' ? 'Nombre del jugador' : 'Nombre del luchador';
+      const selectClass = kind === 'player' ? 'p-player-select' : 'p-fighter-select';
+      const inputClass = kind === 'player' ? 'p-player-input' : 'p-fighter-input';
+
+      const optionsHtml = items.map(item => {
+        const sel = item === selectedVal ? ' selected' : '';
+        return `<option value="${escapeHtml(item)}"${sel}>${escapeHtml(item)}</option>`;
       }).join('');
+
       return `
-        <select class="p-fighter-select" onchange="syncFighterInput(this)">
-          <option value="">Elegir luchador...</option>
-          ${optionsHtml}
-          <option value="__custom__">Otro (escribir)...</option>
-        </select>
-        <input type="text" class="p-fighter" list="fightersList" placeholder="Personaje" style="display:none;" />
+        <div class="select-custom-group" data-kind="${kind}">
+          <select class="${selectClass}" onchange="syncCustomInput(this)">
+            <option value="">${placeholder}</option>
+            ${optionsHtml}
+            <option value="__custom__">Otro (escribir)...</option>
+          </select>
+          <input type="text" class="${inputClass}" placeholder="${customPlaceholder}" style="display:none;" />
+        </div>
       `;
     }
 
-    function refreshFighterSelectsPreservingValues() {
-      const fighters = getAllFighters();
-      document.querySelectorAll('.fighter-input-group').forEach(group => {
-        const sel = group.querySelector('.p-fighter-select');
-        const inp = group.querySelector('.p-fighter');
-        const current = sel.value === '__custom__' ? inp.value : sel.value;
-        const isCustom = current && !fighters.includes(current);
+    function syncCustomInput(selectEl) {
+      const group = selectEl.closest('.select-custom-group');
+      const inputEl = group.querySelector('input');
+      if (selectEl.value === '__custom__') {
+        inputEl.style.display = 'block';
+        inputEl.value = '';
+        inputEl.focus();
+      } else {
+        inputEl.style.display = 'none';
+        inputEl.value = '';
+      }
+    }
 
-        group.innerHTML = buildFighterSelectHtml(fighters, isCustom ? '__custom__' : current);
-        if (isCustom) {
-          const newSel = group.querySelector('.p-fighter-select');
-          const newInp = group.querySelector('.p-fighter');
-          newSel.value = '__custom__';
-          newInp.style.display = 'block';
-          newInp.value = current;
-        }
+    function readSelectOrCustomValue(containerEl, selectSelector, inputSelector) {
+      const sel = containerEl.querySelector(selectSelector);
+      const inp = containerEl.querySelector(inputSelector);
+      if (!sel) return '';
+      if (sel.value === '__custom__') {
+        return { value: (inp ? inp.value.trim() : ''), isCustom: true };
+      }
+      return { value: sel.value.trim(), isCustom: false };
+    }
+
+    function refreshAllSelectsPreservingValues() {
+      const players = mergeUniquePreserveOrder(dbPlayers, []);
+      const fighters = mergeUniquePreserveOrder(dbFighters, []);
+
+      document.querySelectorAll('.select-custom-group').forEach(group => {
+        const kind = group.dataset.kind;
+        const list = kind === 'player' ? players : fighters;
+        const sel = group.querySelector('select');
+        const inp = group.querySelector('input');
+        const current = sel.value === '__custom__' ? inp.value : sel.value;
+        const isCustom = current && !list.includes(current);
+
+        group.outerHTML = buildSelectHtml(kind, list, isCustom ? '__custom__' : current);
       });
+
+      if (document.querySelectorAll('.select-custom-group').length > 0) {
+        // Re-asignar valores personalizados si estaban escritos
+        const groups = document.querySelectorAll('.select-custom-group');
+        groups.forEach(group => {
+          const kind = group.dataset.kind;
+          const list = kind === 'player' ? players : fighters;
+          const sel = group.querySelector('select');
+          const inp = group.querySelector('input');
+          if (sel.value === '__custom__' && !list.includes(inp.value)) {
+            inp.style.display = 'block';
+          }
+        });
+      }
     }
 
     function enforceSingleWinner(checkbox) {
@@ -530,7 +540,8 @@
     function updateParticipantsUI() {
       const mode = document.getElementById('matchMode').value;
       const container = document.getElementById('participantsContainer');
-      const fighters = getAllFighters();
+      const players = mergeUniquePreserveOrder(dbPlayers, []);
+      const fighters = mergeUniquePreserveOrder(dbFighters, []);
       container.innerHTML = '';
 
       if (mode === '2v2') {
@@ -546,21 +557,21 @@
               <div class="team-player-row" data-player-index="0">
                 <div>
                   <label>Jugador 1</label>
-                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 1" required />
+                  ${buildSelectHtml('player', players)}
                 </div>
                 <div>
                   <label>Personaje</label>
-                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                  ${buildSelectHtml('fighter', fighters)}
                 </div>
               </div>
               <div class="team-player-row" data-player-index="1">
                 <div>
                   <label>Jugador 2</label>
-                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 2" required />
+                  ${buildSelectHtml('player', players)}
                 </div>
                 <div>
                   <label>Personaje</label>
-                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                  ${buildSelectHtml('fighter', fighters)}
                 </div>
               </div>
             </div>
@@ -575,21 +586,21 @@
               <div class="team-player-row" data-player-index="2">
                 <div>
                   <label>Jugador 3</label>
-                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 3" required />
+                  ${buildSelectHtml('player', players)}
                 </div>
                 <div>
                   <label>Personaje</label>
-                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                  ${buildSelectHtml('fighter', fighters)}
                 </div>
               </div>
               <div class="team-player-row" data-player-index="3">
                 <div>
                   <label>Jugador 4</label>
-                  <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador 4" required />
+                  ${buildSelectHtml('player', players)}
                 </div>
                 <div>
                   <label>Personaje</label>
-                  <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+                  ${buildSelectHtml('fighter', fighters)}
                 </div>
               </div>
             </div>
@@ -605,11 +616,11 @@
         row.innerHTML = `
           <div>
             <label>Jugador ${i + 1}</label>
-            <input type="text" class="p-name" list="playersList" placeholder="Nombre jugador" required />
+            ${buildSelectHtml('player', players)}
           </div>
           <div>
             <label>Personaje</label>
-            <div class="fighter-input-group">${buildFighterSelectHtml(fighters)}</div>
+            ${buildSelectHtml('fighter', fighters)}
           </div>
           <label class="winner-check" title="Marcar si ganó">
             <input type="checkbox" class="p-win" onchange="enforceSingleWinner(this)" /> Ganó
@@ -617,27 +628,6 @@
         `;
         container.appendChild(row);
       }
-    }
-
-    function syncFighterInput(selectEl) {
-      const group = selectEl.closest('.fighter-input-group');
-      const inputEl = group.querySelector('.p-fighter');
-      if (selectEl.value === '__custom__') {
-        inputEl.style.display = 'block';
-        inputEl.value = '';
-        inputEl.focus();
-      } else {
-        inputEl.style.display = 'none';
-        inputEl.value = selectEl.value;
-      }
-    }
-
-    function updateDatalists() {
-      document.getElementById('playersList').innerHTML = getAllPlayers()
-        .map(p => `<option value="${escapeHtml(p)}">`).join('');
-
-      document.getElementById('fightersList').innerHTML = getAllFighters()
-        .map(f => `<option value="${escapeHtml(f)}">`).join('');
     }
 
     document.getElementById('matchForm').addEventListener('submit', async (e) => {
@@ -659,25 +649,17 @@
 
           const playerRows = box.querySelectorAll('.team-player-row');
           for (const pRow of playerRows) {
-            const player = pRow.querySelector('.p-name').value.trim();
-            const selectVal = pRow.querySelector('.p-fighter-select').value;
-            const inputVal = pRow.querySelector('.p-fighter').value.trim();
-            const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
+            const pRes = readSelectOrCustomValue(pRow, '.p-player-select', '.p-player-input');
+            const fRes = readSelectOrCustomValue(pRow, '.p-fighter-select', '.p-fighter-input');
 
-            if (!fighter) {
-              alert('Selecciona o escribe un personaje para cada jugador.');
+            if (!pRes.value || !fRes.value) {
+              alert('Selecciona o escribe un jugador y un personaje para cada participante.');
               return;
             }
-            if (selectVal === '__custom__' && fighter) {
-              const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
-              if (!existing.has(fighter.toLowerCase())) {
-                extraFighters.push(fighter);
-                localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-                catalogUpdated = true;
-              }
-            }
+            if (addCatalogEntry('player', pRes.value)) catalogUpdated = true;
+            if (addCatalogEntry('fighter', fRes.value)) catalogUpdated = true;
 
-            participants.push({ player, fighter, won: teamWon, team: teamNum });
+            participants.push({ player: pRes.value, fighter: fRes.value, won: teamWon, team: teamNum });
           }
         }
 
@@ -692,26 +674,19 @@
       } else {
         const rows = document.querySelectorAll('.participant-row');
         for (const row of rows) {
-          const player = row.querySelector('.p-name').value.trim();
-          const selectVal = row.querySelector('.p-fighter-select').value;
-          const inputVal = row.querySelector('.p-fighter').value.trim();
-          const fighter = selectVal && selectVal !== '__custom__' ? selectVal : inputVal;
+          const pRes = readSelectOrCustomValue(row, '.p-player-select', '.p-player-input');
+          const fRes = readSelectOrCustomValue(row, '.p-fighter-select', '.p-fighter-input');
           const won = row.querySelector('.p-win').checked;
 
-          if (!fighter) {
-            alert('Selecciona o escribe un personaje para cada jugador.');
+          if (!pRes.value || !fRes.value) {
+            alert('Selecciona o escribe un jugador y un personaje para cada participante.');
             return;
           }
-          if (selectVal === '__custom__' && fighter) {
-            const existing = new Set(getAllFighters().map(f => f.toLowerCase()));
-            if (!existing.has(fighter.toLowerCase())) {
-              extraFighters.push(fighter);
-              localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-              catalogUpdated = true;
-            }
-          }
+          if (addCatalogEntry('player', pRes.value)) catalogUpdated = true;
+          if (addCatalogEntry('fighter', fRes.value)) catalogUpdated = true;
+
           if (won) winnersCount += 1;
-          participants.push({ player, fighter, won });
+          participants.push({ player: pRes.value, fighter: fRes.value, won });
         }
 
         if (winnersCount === 0) {
@@ -741,9 +716,9 @@
       if (catalogUpdated) {
         await postToCloud({
           action: 'saveCatalogs',
-          customPlayers: extraPlayers,
-          customFighters: extraFighters,
-          customMaps: extraMaps
+          customPlayers: dbPlayers,
+          customFighters: dbFighters,
+          customMaps: dbMaps
         });
       }
     });
@@ -757,7 +732,9 @@
 
     function saveLocalOnly() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
-      updateDatalists();
+      localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
+      localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
+      localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
       renderMapSelect();
       renderStats();
       renderMatchupMatrix();
@@ -899,7 +876,7 @@
       const stats = {};
 
       matches.forEach(m => {
-        const ps = m.participants;
+        const ps = m.participants || [];
         if (modeFilter === '1v1' && m.mode !== '1v1') return;
 
         ps.forEach(p => fightersSet.add(p.fighter));
@@ -978,8 +955,8 @@
         let playersHtml = '';
 
         if (m.mode === '2v2') {
-          const t1 = m.participants.filter(p => p.team === 1);
-          const t2 = m.participants.filter(p => p.team === 2);
+          const t1 = (m.participants || []).filter(p => p.team === 1);
+          const t2 = (m.participants || []).filter(p => p.team === 2);
           const fmtTeam = (label, list) => {
             const won = list.some(p => p.won);
             const names = list.map(p => `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`).join(' + ');
@@ -987,7 +964,7 @@
           };
           playersHtml = `${fmtTeam('Equipo 1', t1)} &nbsp;vs&nbsp; ${fmtTeam('Equipo 2', t2)}`;
         } else {
-          playersHtml = m.participants.map(p => {
+          playersHtml = (m.participants || []).map(p => {
             const text = `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
             return p.won ? `<span class="badge-win">★ ${text}</span>` : text;
           }).join(' vs ');
@@ -1008,9 +985,9 @@
     function exportData() {
       const payload = {
         matches,
-        customPlayers: extraPlayers,
-        customFighters: extraFighters,
-        customMaps: extraMaps
+        customPlayers: dbPlayers,
+        customFighters: dbFighters,
+        customMaps: dbMaps
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1032,30 +1009,22 @@
             matches = imported;
           } else if (imported && Array.isArray(imported.matches)) {
             matches = imported.matches;
-            if (Array.isArray(imported.customPlayers)) {
-              extraPlayers = imported.customPlayers;
-              localStorage.setItem(PLAYERS_KEY, JSON.stringify(extraPlayers));
-            }
-            if (Array.isArray(imported.customFighters)) {
-              extraFighters = imported.customFighters.filter(f => !LEGACY_EXTRA_FIGHTERS.has(f));
-              localStorage.setItem(FIGHTERS_KEY, JSON.stringify(extraFighters));
-            }
-            if (Array.isArray(imported.customMaps)) {
-              extraMaps = imported.customMaps;
-              localStorage.setItem(MAPS_KEY, JSON.stringify(extraMaps));
-            }
+            if (Array.isArray(imported.customPlayers)) dbPlayers = imported.customPlayers;
+            if (Array.isArray(imported.customFighters)) dbFighters = imported.customFighters;
+            if (Array.isArray(imported.customMaps)) dbMaps = imported.customMaps;
           } else {
             alert('El archivo no tiene un formato válido.');
             return;
           }
+          rebuildCatalogsFromData();
           saveLocalOnly();
           updateParticipantsUI();
           await postToCloud({
             action: 'replaceAll',
             matches,
-            customPlayers: extraPlayers,
-            customFighters: extraFighters,
-            customMaps: extraMaps
+            customPlayers: dbPlayers,
+            customFighters: dbFighters,
+            customMaps: dbMaps
           });
           alert('Historial importado correctamente.');
         } catch {
@@ -1070,6 +1039,7 @@
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
+    rebuildCatalogsFromData();
     updateParticipantsUI();
     saveLocalOnly();
     syncFromCloud();
