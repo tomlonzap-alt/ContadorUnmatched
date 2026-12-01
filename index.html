@@ -146,11 +146,6 @@
       </div>
     </div>
   </div>
-  document.addEventListener('input', (e) => {
-  if (e.target.classList.contains('p-fighter-input')) {
-    refreshFighterAvailability();
-    }
-  });
   <!-- Formulario de nueva partida -->
   <section class="card">
     <h2>Registrar nueva partida</h2>
@@ -1151,6 +1146,12 @@ function refreshFighterAvailability() {
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
+
+    document.addEventListener('input', (e) => {
+      if (e.target.classList.contains('p-fighter-input')) {
+        refreshFighterAvailability();
+      }
+    });
 
     rebuildCatalogsFromData();
     updateParticipantsUI();
