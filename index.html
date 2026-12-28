@@ -4,299 +4,524 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Unmatched · Contador de Victorias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;500;600&family=Grenze+Gotisch:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #121212;
-      --surface: #1e1e1e;
-      --surface-hover: #282828;
-      --border: #333333;
-      --primary: #e63946;
-      --primary-hover: #d62839;
-      --accent: #f4a261;
-      --text: #f1faee;
-      --text-muted: #a8a8a8;
-      --win: #2a9d8f;
-      --radius: 10px;
+      --ink: #0b1b2b;
+      --panel: #10263a;
+      --panel-2: #24405a;
+      --line: #2b4257;
+      --line-strong: #5b7489;
+      --bone: #ede6d6;
+      --muted: #a9bccb;
+      --red: #b5352f;
+      --red-soft: #f0958f;
+      --gold: #f0c36a;
+      --green: #9fd0ae;
+      --pad: clamp(16px, 4vw, 48px);
+      --title: 'Grenze Gotisch', 'Grenze', Georgia, serif;
+      color-scheme: dark;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; max-width: 1060px; margin: 0 auto; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--ink); color: var(--bone); font: 400 20px/1.3 'Grenze', Georgia, serif; overflow-x: hidden; }
+    h1, h2, h3, p, ul { margin: 0; padding: 0; }
+    ul { list-style: none; }
+    h1, h2, h3 { font-family: var(--title); font-weight: 700; line-height: 1.08; }
+    h2 { font-size: 36px; }
+    [hidden] { display: none !important; }
 
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; position: relative; }
-    .header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
-    h1 span { color: var(--primary); }
-    h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--accent); }
+    /* Controles */
+    button, input, select { font: inherit; color: inherit; border-radius: 0; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
+    input:not([type="file"]), select { width: 100%; min-height: 48px; padding: 0 12px; background: var(--panel); border: 1px solid var(--line-strong); }
+    label > span, .field-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 18px; }
+    .btn-primary { min-height: 48px; padding: 0 24px; border: 0; background: var(--red); color: #fff; font-weight: 600; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+    .btn-primary:hover { background: #c8423b; }
+    .btn-primary.is-open { background: var(--panel-2); color: var(--bone); }
+    .btn-line { min-height: 48px; padding: 0 20px; border: 1px solid var(--bone); background: transparent; font-weight: 600; }
+    .btn-line:hover { background: var(--panel); }
+    .btn-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--red-soft); font-size: 18px; text-decoration: underline; }
+    .btn-win { width: 100%; min-height: 48px; padding: 0 16px; border: 2px solid var(--gold); background: transparent; color: var(--gold); font-weight: 600; }
+    .btn-win[aria-pressed="true"] { background: var(--gold); color: var(--ink); }
 
-    .sync-status { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: #242424; color: var(--text-muted); border: 1px solid #383838; }
-    .sync-status.ok { color: #6ee7b7; border-color: rgba(42, 157, 143, 0.45); background: rgba(42, 157, 143, 0.12); }
-    .sync-status.err { color: #fca5a5; border-color: rgba(230, 57, 70, 0.45); background: rgba(230, 57, 70, 0.12); }
-
-    /* Menú de engranaje */
+    /* Encabezado y menú */
+    .wrap { max-width: 1376px; margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding-top: 24px; padding-bottom: 24px; }
+    h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+    .sync-status { color: var(--muted); font-size: 18px; }
+    .sync-status.ok { color: var(--green); }
+    .sync-status.err { color: var(--red-soft); }
     .settings-wrapper { position: relative; }
-    .btn-gear { background: var(--surface); color: var(--text); border: 1px solid var(--border); width: 42px; height: 42px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; cursor: pointer; transition: 0.2s; }
-    .btn-gear:hover { background: var(--surface-hover); border-color: #555; }
+    .btn-gear { width: 48px; height: 48px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+    .btn-gear:hover { background: var(--panel); }
+    .btn-gear[aria-expanded="true"] { background: var(--bone); color: var(--ink); }
+    .gear-menu { position: absolute; right: 0; top: 56px; width: 290px; max-width: calc(100vw - 32px); padding: 8px 0; background: var(--panel); border: 2px solid var(--bone); z-index: 20; }
+    .gear-item { width: 100%; min-height: 50px; padding: 0 16px; border: 0; background: transparent; display: flex; align-items: center; gap: 14px; text-align: left; }
+    .gear-item:hover { background: var(--panel-2); }
+    .gear-item > span { flex: 1; }
+    .gear-item > svg:first-child { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .gear-divider { height: 1px; margin: 6px 0; background: var(--line); }
 
-    .gear-menu { display: none; position: absolute; right: 0; top: 48px; width: 225px; background: #232323; border: 1px solid #404040; border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); z-index: 50; padding: 6px; }
-    .gear-menu.open { display: block; }
-    .gear-item { width: 100%; background: transparent; color: var(--text); text-align: left; padding: 9px 12px; border-radius: 6px; font-size: 0.88rem; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer; border: none; }
-    .gear-item:hover { background: var(--surface-hover); }
-    .gear-divider { height: 1px; background: var(--border); margin: 5px 0; }
+    /* Cartas */
+    .stage { position: relative; height: calc(var(--ch) + 46px); background: var(--panel); overflow: hidden; }
+    .stage-bg { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; object-fit: cover; filter: blur(22px) saturate(1.25); }
+    .stage-card { position: absolute; left: 50%; top: 50%; height: var(--ch); aspect-ratio: 375 / 523; object-fit: cover; border-radius: calc(var(--ch) * 0.034); box-shadow: 0 10px 26px rgba(4, 10, 18, 0.6); transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)); }
+    .mini { flex: none; display: block; aspect-ratio: 375 / 523; object-fit: cover; border-radius: 4px; }
 
-    button { cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px; font-weight: 600; font-size: 0.9rem; transition: 0.2s; }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); }
-    .btn-secondary:hover { background: #333; }
-    .btn-danger { background: transparent; color: #ff6b6b; padding: 4px 8px; font-size: 0.8rem; }
-    .btn-danger:hover { background: rgba(255, 107, 107, 0.15); }
+    /* Portada: los tres con más victorias */
+    .hero { --ch: clamp(136px, 29vw, 376px); --slant: 12%; display: flex; }
+    .hero-item { flex: 1 1 0; min-width: 0; }
+    .hero-item + .hero-item { margin-left: calc(var(--ch) * -0.09); }
+    .hero-item .stage { clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+    .hero-item:first-child .stage { clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+    .hero-item:last-child .stage { clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%); }
+    .hero-item:only-child .stage { clip-path: none; }
+    .hero-item:nth-child(1) { --tilt: -2deg; }
+    .hero-item:nth-child(2) { --tilt: 1.5deg; }
+    .hero-item:nth-child(3) { --tilt: -1.5deg; }
+    .hero-text { padding: 12px 6% 0 13%; }
+    .hero-item:first-child .hero-text { padding-left: var(--pad); }
+    .hero-text h2 { font-size: clamp(21px, 3.6vw, 46px); line-height: 1; overflow-wrap: anywhere; }
+    .hero-text p { margin-top: 6px; font-size: clamp(16px, 1.75vw, 22px); }
 
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; }
-    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-    .card-header h2 { margin-bottom: 0; }
-    .filter-inline { display: flex; align-items: center; gap: 8px; }
-    .filter-inline label { margin-bottom: 0; white-space: nowrap; }
-    .filter-inline select { width: auto; min-width: 210px; padding: 6px 10px; font-size: 0.88rem; }
+    /* Registro */
+    #registerPanel { padding-top: 4px; padding-bottom: 44px; }
+    #registerPanel h2 { font-size: 46px; margin-bottom: 22px; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-bottom: 34px; }
+    .f-date { flex: 0 1 210px; }
+    .f-mode { flex: 1 1 340px; }
+    .f-map { flex: 1 1 250px; }
+    .custom-input { margin-top: 8px; }
+    .segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .segmented button { min-height: 48px; padding: 0 4px; border: 1px solid var(--line-strong); background: var(--panel); font-weight: 600; }
+    .segmented button + button { border-left: 0; }
+    .segmented button[aria-pressed="true"] { background: var(--bone); color: var(--ink); }
+    .arena { --ch: min(380px, 46vw); position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+    .arena.n3, .arena.n4, .arena.teams { --ch: min(296px, 46vw); }
+    .arena.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .arena.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .team-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .team-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; margin-bottom: 14px; padding-right: 40px; }
+    .team + .team .team-head { padding-left: 40px; padding-right: 0; }
+    .team-head h3 { font-size: 34px; }
+    .team-head .btn-win { width: auto; }
+    .slot { min-width: 0; }
+    .slot.cut-l .stage { margin-left: -34px; clip-path: polygon(44px 0, 100% 0, 100% 100%, 0 100%); }
+    .slot.cut-r .stage { clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%); }
+    .slot.cut-l.cut-r .stage { clip-path: polygon(44px 0, 100% 0, calc(100% - 44px) 100%, 0 100%); }
+    .slot-fields { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+    .slot.cut-l .slot-fields { padding-left: 14px; }
+    .slot.cut-r .slot-fields { padding-right: 22px; }
+    .slot h3 { font-size: 32px; min-height: 1.08em; overflow-wrap: anywhere; }
+    .arena.n2 .slot h3 { font-size: 44px; }
+    .slot-selects { display: grid; gap: 12px; }
+    .arena.n2 .slot-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shade { position: absolute; inset: 0; background: var(--ink); opacity: 0; }
+    .slot.lost .shade { opacity: 0.6; }
+    .ribbon { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: none; align-items: center; gap: 8px; padding: 7px 18px; background: var(--gold); color: var(--ink); font-weight: 600; }
+    .slot.won .ribbon { display: flex; }
+    .vs { position: absolute; left: 50%; top: calc((var(--ch) + 46px) / 2); width: 92px; height: 92px; transform: translate(-50%, -50%); display: grid; place-items: center; border: 4px solid var(--gold); border-radius: 50%; background: var(--ink); color: var(--gold); font: 700 44px/1 var(--title); }
+    .teams .vs { top: calc((var(--ch) + 46px) / 2 + 62px); }
+    .form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px 24px; margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .form-hint { color: var(--muted); }
+    .form-hint.warn { color: var(--gold); }
+    .form-hint.done { color: var(--green); }
+    .form-foot .btn-primary { padding: 0 34px; }
 
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 4px; }
-    input, select { width: 100%; padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem; }
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    /* Estadísticas */
+    main { display: flex; flex-direction: column; gap: 56px; padding-top: 48px; padding-bottom: 64px; }
+    .columns { display: flex; flex-wrap: wrap; gap: 48px 56px; }
+    .col-a { flex: 6 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 48px; }
+    .col-b { flex: 5 1 340px; min-width: 0; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+    .section-head select { width: auto; min-height: 44px; font-size: 18px; }
+    .scroll-x { overflow-x: auto; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    th, td { padding: 11px 10px; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); }
+    thead th { color: var(--muted); font-size: 17px; border-bottom: 2px solid var(--bone); }
+    tbody th { font-weight: 600; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    td { font-variant-numeric: tabular-nums; }
+    .t-players { min-width: 470px; }
+    .t-fighters { min-width: 390px; }
+    .t-fighters tbody th, .t-fighters tbody td { padding-top: 7px; padding-bottom: 7px; }
+    .with-card { display: flex; align-items: center; gap: 14px; }
+    .with-card .mini { height: 52px; }
+    .empty { padding: 10px 0; color: var(--muted); }
 
-    .participant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; background: #171717; padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #292929; }
-    .select-custom-group { display: flex; flex-direction: column; gap: 6px; }
-    .winner-check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; cursor: pointer; user-select: none; font-size: 0.9rem; }
-    .winner-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
+    .t-matrix th, .t-matrix td { padding: 9px 4px; text-align: center; border: 0; border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+    .t-matrix thead th { color: var(--bone); font-size: 18px; vertical-align: bottom; min-width: 98px; }
+    .t-matrix tbody th { text-align: left; }
+    .t-matrix th:first-child { position: sticky; left: 0; z-index: 1; min-width: 130px; padding-left: 0; background: var(--ink); }
+    .t-matrix .head-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .t-matrix .head-card .mini { height: 76px; }
+    .t-matrix small { display: block; font-size: 15px; }
+    .c-win { background: #2f6b4a; }
+    .c-even { background: #2a4a63; }
+    .c-loss { background: #8e2a26; }
+    .c-none { background: var(--panel); color: #7f97a9; }
 
-    /* Recuadros 2v2 */
-    .teams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
-    .team-box { background: #171717; border: 1px solid #303030; border-radius: 8px; padding: 12px; }
-    .team-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2a2a2a; }
-    .team-title { font-weight: 700; color: var(--accent); font-size: 0.98rem; }
-    .team-win-check { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-size: 0.9rem; font-weight: 600; color: var(--text); }
-    .team-win-check input { width: 18px; height: 18px; accent-color: var(--win); cursor: pointer; }
-    .team-player-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #252525; }
-    .team-player-row:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .match-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .match-item > div { flex: 1 1 240px; }
+    .match-meta { color: var(--muted); font-size: 18px; }
+    .match-win { margin: 2px 0; font-size: 23px; font-weight: 600; }
+    .history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 14px; }
+    .history-actions span { color: var(--muted); }
 
-    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .sub-stat { display: block; font-size: 0.76rem; color: var(--text-muted); }
+    /* Ventanas */
+    dialog { width: calc(100% - 32px); padding: 0; border: 2px solid var(--bone); background: var(--ink); color: var(--bone); overflow: hidden auto; }
+    dialog::backdrop { background: rgba(6, 14, 24, 0.8); }
+    dialog h2 { margin-bottom: 18px; }
+    #passwordModal { max-width: 700px; }
+    .password-layout { display: flex; flex-wrap: wrap; }
+    .password-art { flex: 1 1 210px; min-height: 180px; position: relative; overflow: hidden; clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); }
+    .password-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .password-body { flex: 2 1 290px; padding: 30px 30px 30px 18px; }
+    .password-body h2 { font-size: 40px; }
+    .password-body input[aria-invalid="true"] { border: 2px solid var(--red-soft); }
+    .modal-error { margin-top: 8px; color: #f8b4ae; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+    #addModal { max-width: 420px; }
+    #addModal .stage { --ch: 234px; }
+    #addModal form { padding: 26px; }
 
-    .matrix-table th, .matrix-table td { text-align: center; min-width: 82px; font-size: 0.82rem; padding: 8px 6px; }
-    .matrix-table th:first-child, .matrix-table td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; font-weight: 600; min-width: 140px; }
-    .cell-self { background: #161616; color: var(--text-muted); }
-    .cell-empty { color: #555; }
-    .cell-high { background: rgba(42, 157, 143, 0.22); color: #6ee7b7; font-weight: 600; }
-    .cell-mid { background: rgba(244, 162, 97, 0.18); color: var(--accent); font-weight: 600; }
-    .cell-low { background: rgba(230, 57, 70, 0.2); color: #fca5a5; font-weight: 600; }
-
-    .badge-win { background: rgba(42, 157, 143, 0.2); color: #4ecdc4; padding: 2px 7px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-    .match-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; }
-    .match-item:last-child { border-bottom: none; }
-    .match-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
-    .empty { color: var(--text-muted); font-size: 0.9rem; font-style: italic; padding: 8px 0; }
-
-    /* Modal rápido */
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal-card { background: var(--surface); border: 1px solid #444; border-radius: var(--radius); width: 100%; max-width: 400px; padding: 20px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-
-    @media (max-width: 640px) {
-      .participant-row { grid-template-columns: 1fr; }
-      .team-player-row { grid-template-columns: 1fr; }
+    @media (max-width: 760px) {
+      header .header-actions { width: 100%; }
+      .sync-status { flex: 1 1 100%; }
+      .header-actions { justify-content: space-between; }
+      .hero-text { padding: 10px 10px 0 10px; }
+      th, td { padding-left: 6px; padding-right: 6px; }
+      #registerPanel h2 { font-size: 38px; }
+      .arena.n3, .arena.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .arena, .team-slots { column-gap: 12px; }
+      .arena.teams { grid-template-columns: minmax(0, 1fr); }
+      .arena.n3 .slot:last-child { grid-column: 1 / -1; }
+      .arena.n2 .slot-selects { grid-template-columns: minmax(0, 1fr); }
+      .arena.n2 .slot h3, .slot h3 { font-size: 28px; }
+      .slot .stage { margin-left: 0 !important; clip-path: none !important; }
+      .slot .slot-fields, .team-head, .team + .team .team-head { padding-left: 0 !important; padding-right: 0 !important; }
+      .slot .btn-win { padding: 0 6px; }
+      .vs { width: 62px; height: 62px; font-size: 30px; border-width: 3px; }
+      .teams .vs { display: none; }
+      .n3 .vs, .n4 .vs { display: none; }
+      .password-body { padding: 22px; }
+      .password-art { clip-path: none; }
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-left">
-      <h1><span>UNMATCHED</span> · Registro de Batallas</h1>
-      <span id="syncStatus" class="sync-status">Modo local</span>
-    </div>
-    <div class="settings-wrapper">
-      <button type="button" class="btn-gear" id="gearBtn" onclick="toggleGearMenu(event)" title="Ajustes y gestión" aria-label="Ajustes y gestión">⚙</button>
-      <div class="gear-menu" id="gearMenu">
-        <button type="button" class="gear-item" onclick="syncFromCloud(); closeGearMenu();">↻ Sincronizar ahora</button>
-        <div class="gear-divider"></div>
-        <button type="button" class="gear-item" onclick="openAddModal('player')">+ Agregar Jugador</button>
-        <button type="button" class="gear-item" onclick="openAddModal('fighter')">+ Agregar Personaje</button>
-        <button type="button" class="gear-item" onclick="openAddModal('map')">+ Agregar Mapa</button>
-        <div class="gear-divider"></div>
-        <button type="button" class="gear-item" onclick="exportData(); closeGearMenu();">Exportar JSON</button>
-        <button type="button" class="gear-item" onclick="document.getElementById('importFile').click(); closeGearMenu();">Importar JSON</button>
+  <header class="wrap">
+    <h1>Unmatched</h1>
+    <div class="header-actions">
+      <span id="syncStatus" class="sync-status" role="status">Modo local</span>
+      <button type="button" class="btn-primary" id="registerBtn" aria-expanded="false" aria-controls="registerPanel">Registrar partida</button>
+      <div class="settings-wrapper">
+        <button type="button" class="btn-gear" id="gearBtn" aria-label="Ajustes" aria-expanded="false" aria-controls="gearMenu">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        </button>
+        <div class="gear-menu" id="gearMenu" hidden>
+          <button type="button" class="gear-item" data-action="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><span>Sincronizar ahora</span></button>
+          <div class="gear-divider"></div>
+          <button type="button" class="gear-item" data-action="add-player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-5 4-7 8-7s8 2 8 7"/></svg><span>Agregar jugador</span></button>
+          <button type="button" class="gear-item" data-action="add-fighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L16 8M13 4l7 7M20 4l-8 8M4 14l6 6"/></svg><span>Agregar personaje</span></button>
+          <button type="button" class="gear-item" data-action="add-map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Agregar mapa</span></button>
+          <div class="gear-divider"></div>
+          <button type="button" class="gear-item" data-action="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Exportar JSON</span></button>
+          <button type="button" class="gear-item" data-action="import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></svg><span>Importar JSON</span><svg width="18" height="20" viewBox="0 0 18 20" role="img" aria-label="Pide contraseña"><path d="M5 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#a9bccb" stroke-width="2"/><path d="M2 9h14v10H2z" fill="#a9bccb"/></svg></button>
+        </div>
+        <input type="file" id="importFile" accept=".json" hidden />
       </div>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
     </div>
   </header>
 
-  <!-- Modal para Agregar Jugador / Personaje / Mapa -->
-  <div class="modal-backdrop" id="addModal" onclick="handleBackdropClick(event)">
-    <div class="modal-card">
-      <h2 id="modalTitle">Agregar</h2>
-      <label id="modalLabel" for="modalInput">Nombre</label>
-      <input type="text" id="modalInput" placeholder="" />
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="closeAddModal()">Cancelar</button>
-        <button type="button" class="btn-primary" onclick="saveModalItem()">Guardar</button>
-      </div>
-    </div>
-  </div>
-  <!-- Formulario de nueva partida -->
-  <section class="card">
-    <h2>Registrar nueva partida</h2>
-    <form id="matchForm">
+  <!-- Registro de partidas (oculto hasta ingresar la contraseña) -->
+  <section id="registerPanel" class="wrap" aria-labelledby="registerTitle" hidden>
+    <h2 id="registerTitle">Registrar partida</h2>
+    <form id="matchForm" novalidate>
       <div class="form-row">
-        <div>
-          <label for="matchDate">Fecha</label>
-          <input type="date" id="matchDate" required />
-        </div>
-        <div>
-          <label for="matchMode">Formato</label>
-          <select id="matchMode" onchange="updateParticipantsUI()">
-            <option value="1v1">1v1</option>
-            <option value="FFA 3">FFA 3</option>
-            <option value="FFA 4">FFA 4</option>
-            <option value="2v2">2v2</option>
-          </select>
-        </div>
-        <div>
-          <label for="matchMap">Mapa</label>
-          <div class="select-custom-group" data-kind="map">
-            <select id="matchMap" required onchange="syncMapCustomInput(this)"></select>
-            <input type="text" id="matchMapCustom" placeholder="Nombre del mapa" style="display:none;" />
+        <label class="f-date"><span>Fecha</span><input type="date" id="matchDate" /></label>
+        <div class="f-mode" role="group" aria-labelledby="modeLabel">
+          <span class="field-label" id="modeLabel">Formato</span>
+          <div class="segmented" id="modeButtons">
+            <button type="button" data-mode="1v1">1v1</button>
+            <button type="button" data-mode="FFA 3">FFA 3</button>
+            <button type="button" data-mode="FFA 4">FFA 4</button>
+            <button type="button" data-mode="2v2">2v2</button>
           </div>
         </div>
+        <div class="f-map">
+          <label><span>Mapa</span><select id="matchMap"></select></label>
+          <input type="text" id="matchMapCustom" class="custom-input" placeholder="Nombre del mapa" aria-label="Nombre del mapa" hidden />
+        </div>
       </div>
-
-      <div id="participantsContainer"></div>
-
-      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+      <div id="arena"></div>
+      <div class="form-foot">
+        <p class="form-hint" id="formHint" role="status"></p>
         <button type="submit" class="btn-primary">Guardar partida</button>
       </div>
     </form>
   </section>
 
-  <!-- Tablas de estadísticas -->
-  <div class="grid-stats">
-    <section class="card">
-      <h2>Estadísticas por Jugador</h2>
-      <div id="playerStatsContainer"></div>
-    </section>
+  <section id="hero" class="hero" aria-label="Personajes con más victorias"></section>
 
-    <section class="card">
-      <h2>Estadísticas por Personaje</h2>
-      <div id="fighterStatsContainer"></div>
-    </section>
-  </div>
+  <main class="wrap">
+    <div class="columns">
+      <div class="col-a">
+        <section>
+          <div class="section-head">
+            <h2>Jugadores</h2>
+            <select id="playerModeFilter" aria-label="Enfrentamientos incluidos en las estadísticas por jugador">
+              <option value="1v1">Solo duelos 1v1</option>
+              <option value="all">Todos los enfrentamientos</option>
+            </select>
+          </div>
+          <div id="playerStatsContainer" class="scroll-x"></div>
+        </section>
+        <section>
+          <h2 style="margin-bottom: 14px;">Últimas partidas</h2>
+          <div id="historyContainer"></div>
+        </section>
+      </div>
+      <section class="col-b">
+        <div class="section-head">
+          <h2>Personajes</h2>
+          <select id="fighterModeFilter" aria-label="Enfrentamientos incluidos en las estadísticas por personaje">
+            <option value="1v1">Solo duelos 1v1</option>
+            <option value="all">Todos los enfrentamientos</option>
+          </select>
+        </div>
+        <div id="fighterStatsContainer" class="scroll-x"></div>
+      </section>
+    </div>
 
-  <!-- Matriz de Matchups -->
-  <section class="card">
-    <div class="card-header">
-      <h2>Matriz de Matchups (Fila vs. Columna)</h2>
-      <div class="filter-inline">
-        <label for="matrixModeFilter">Enfrentamientos:</label>
-        <select id="matrixModeFilter" onchange="renderMatchupMatrix()">
+    <section>
+      <div class="section-head">
+        <h2>Quién le gana a quién</h2>
+        <select id="matrixModeFilter" aria-label="Enfrentamientos incluidos en la matriz">
           <option value="1v1">Solo duelos 1v1</option>
           <option value="all">Todos los enfrentamientos</option>
         </select>
       </div>
-    </div>
-    <p class="match-meta">Muestra victorias y % de winrate del personaje de la fila enfrentando al de la columna.</p>
-    <div id="matchupMatrixContainer" style="overflow-x: auto;"></div>
-  </section>
+      <p style="margin-bottom: 14px; color: var(--muted);">Porcentaje de victorias del personaje de la fila contra el de la columna.</p>
+      <div id="matchupMatrixContainer" class="scroll-x"></div>
+    </section>
+  </main>
 
-  <!-- Historial -->
-  <section class="card">
-    <h2>Historial de Partidas</h2>
-    <div id="historyContainer"></div>
-  </section>
+  <!-- Contraseña para registrar, eliminar e importar -->
+  <dialog id="passwordModal" aria-labelledby="passwordTitle">
+    <div class="password-layout">
+      <div class="password-art" aria-hidden="true">
+        <svg viewBox="70 0 300 345" preserveAspectRatio="xMidYMid slice"><rect width="440" height="480" fill="#2a78ad"/><rect x="0" y="0" width="440" height="480" fill="#2a78ad"></rect><path d="M130-10L20 350H420L310-10z" fill="#8fc4e0" opacity=".45"></path><path d="M0 0H96C92 90 70 150 40 200C52 250 40 300 44 350H0z" fill="#173f66"></path><path d="M28 0C30 90 26 150 14 200M62 0C58 80 48 130 30 180" fill="none" stroke="#0f2c49" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 192h36l-6 16H18z" fill="#f0c36a"></path><g transform="translate(440 0) scale(-1 1)"><path d="M0 0H96C92 90 70 150 40 200C52 250 40 300 44 350H0z" fill="#173f66"></path><path d="M28 0C30 90 26 150 14 200M62 0C58 80 48 130 30 180" fill="none" stroke="#0f2c49" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path><path d="M20 192h36l-6 16H18z" fill="#f0c36a"></path></g><path d="M128 66H312V340H128z" fill="#bfe3ee" stroke="#0b1b2b" stroke-width="8"></path><path d="M132 104q23-12 46 0t44 0 44 0 42 0v232H132z" fill="#4aa3c7"></path><path d="M132 104q23-12 46 0t44 0 44 0 42 0" fill="none" stroke="#f1ead2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="160" cy="150" r="8" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="172" cy="128" r="5" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="284" cy="136" r="7" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="272" cy="300" r="9" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="158" cy="286" r="6" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="290" cy="176" r="5" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><circle cx="220" cy="132" r="6" fill="none" stroke="#f1ead2" stroke-width="3.5"></circle><path d="M116 48h208v26H116zM116 326h208v26H116z" fill="#d9a441" stroke="#0b1b2b" stroke-width="6"></path><g transform="translate(114 105) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(133 122) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(152 140) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(172 158) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(191 176) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(210 193) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(230 211) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(249 228) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(268 246) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(288 264) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(307 282) rotate(42)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(326 299) rotate(42)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(326 105) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(307 122) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(288 140) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(268 158) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(249 176) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(230 193) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(210 211) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(191 228) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(172 246) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(152 264) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><g transform="translate(133 282) rotate(138)"><rect x="-19" y="-5" width="38" height="10" rx="5" fill="#f4f7f5" stroke="#0b1b2b" stroke-width="4"></rect></g><g transform="translate(114 299) rotate(138)"><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#0b1b2b" stroke-width="13"></rect><rect x="-19" y="-10" width="38" height="20" rx="10" fill="none" stroke="#d6e2e8" stroke-width="7"></rect></g><path d="M192 194v-26a28 28 0 0 1 56 0v6" fill="none" stroke="#0b1b2b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-16 192 194)"></path><path d="M192 194v-26a28 28 0 0 1 56 0v6" fill="none" stroke="#f4f7f5" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-16 192 194)"></path><rect x="172" y="186" width="96" height="76" rx="10" fill="#f0c36a" stroke="#0b1b2b" stroke-width="7"></rect><circle cx="220" cy="215" r="11" fill="#0b1b2b"></circle><path d="M215 218h10l6 26h-22z" fill="#0b1b2b"></path><path d="M0 482V346h440v136z" fill="#0b1b2b"></path></svg>
+      </div>
+      <form class="password-body" id="passwordForm" novalidate>
+        <h2 id="passwordTitle">Registrar partida</h2>
+        <label><span>Contraseña</span><input type="password" id="passwordInput" autocomplete="off" aria-describedby="passwordError" /></label>
+        <p class="modal-error" id="passwordError" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-line" data-close>Cancelar</button>
+          <button type="submit" class="btn-primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Agregar jugador, personaje o mapa -->
+  <dialog id="addModal" aria-labelledby="modalTitle">
+    <div class="stage" id="addPreview"></div>
+    <form id="addForm" novalidate>
+      <h2 id="modalTitle">Agregar</h2>
+      <label><span id="modalLabel">Nombre</span><input type="text" id="modalInput" autocomplete="off" /></label>
+      <p class="modal-error" id="modalError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-line" data-close>Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT:
     const SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycby9-6oib4W_Fm8uLDEVa7SWXxwzboAyaOFR4ftMUVStFOlSAbVtG7OwEKh9IBExRHOXnA/exec';
+
+    // Contraseña para registrar, eliminar e importar partidas (se pide una vez por visita)
+    const REGISTER_PASSWORD = 'godzilla';
+
+    // Carpeta con las cartas. El archivo se llama igual que el personaje, en minúsculas,
+    // sin tildes y con guiones: "Sherlock Holmes" -> cartas/sherlock-holmes.jpg
+    const CARDS_FOLDER = 'cartas/';
+    const CARD_EXTENSIONS = ['.jpg', '.png', '.webp'];
+    // Otros nombres con que podría estar escrito un personaje
+    const CARD_ALIASES = {
+      'genie': 'the-genie', 'genio': 'the-genie', 'el-genio': 'the-genie',
+      'sherlock': 'sherlock-holmes', 'the-invisible-man': 'invisible-man', 'hombre-invisible': 'invisible-man',
+      'dr-jekyll-mr-hyde': 'jekyll-hyde', 'jekyll-and-hyde': 'jekyll-hyde', 'jekyll-y-hyde': 'jekyll-hyde',
+      'harry-houdini': 'houdini', 'barbanegra': 'blackbeard'
+    };
+
+    // Historial: cuántas partidas se ven al inicio y cuántas se agregan con "Ver más"
+    const HISTORY_INITIAL = 3;
+    const HISTORY_STEP = 10;
 
     const STORAGE_KEY = 'unmatched_matches_v1';
     const PLAYERS_KEY = 'unmatched_db_players_v1';
     const FIGHTERS_KEY = 'unmatched_db_fighters_v1';
     const MAPS_KEY = 'unmatched_db_maps_v1';
 
-    let matches = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    let dbPlayers = JSON.parse(localStorage.getItem(PLAYERS_KEY)) || [];
-    let dbFighters = JSON.parse(localStorage.getItem(FIGHTERS_KEY)) || [];
-    let dbMaps = JSON.parse(localStorage.getItem(MAPS_KEY)) || [];
+    const $ = id => document.getElementById(id);
 
+    function readStored(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(value) ? value : [];
+      } catch {
+        return [];
+      }
+    }
+
+    let matches = readStored(STORAGE_KEY);
+    let dbPlayers = readStored(PLAYERS_KEY);
+    let dbFighters = readStored(FIGHTERS_KEY);
+    let dbMaps = readStored(MAPS_KEY);
+
+    let historyVisible = HISTORY_INITIAL;
+    let registerUnlocked = false;
+    let pendingProtectedAction = null;
     let currentModalType = null;
 
-    document.getElementById('matchDate').valueAsDate = new Date();
+    /* ---------- Utilidades ---------- */
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Fecha de hoy en hora local (con UTC, de noche se adelantaba un día)
+    function getTodayLocal() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${now.getFullYear()}-${mm}-${dd}`;
+    }
 
     function formatDateDDMMYYYY(rawDate) {
       if (!rawDate) return '';
       const str = String(rawDate).trim();
       const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) {
-        return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-      }
-      const dmyMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-      if (dmyMatch) {
-        return str;
-      }
+      if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+      if (/^(\d{2})\/(\d{2})\/(\d{4})$/.test(str)) return str;
       const parsed = new Date(str);
       if (!Number.isNaN(parsed.getTime())) {
         const dd = String(parsed.getDate()).padStart(2, '0');
         const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-        const yyyy = parsed.getFullYear();
-        return `${dd}/${mm}/${yyyy}`;
+        return `${dd}/${mm}/${parsed.getFullYear()}`;
       }
       return str;
     }
 
+    // Clave AAAAMMDD para ordenar por fecha
+    function getDateKey(rawDate) {
+      const parts = formatDateDDMMYYYY(rawDate).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      return parts ? Number(parts[3] + parts[2] + parts[1]) : 0;
+    }
+
+    function mergeUnique(...lists) {
+      const seen = new Set();
+      const result = [];
+      lists.flat().forEach(item => {
+        const clean = String(item || '').trim();
+        const key = clean.toLowerCase();
+        if (!clean || seen.has(key)) return;
+        seen.add(key);
+        result.push(clean);
+      });
+      return result;
+    }
+
+    function joinNames(list) {
+      if (list.length < 2) return list.join('');
+      return `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}`;
+    }
+
+    const percent = (wins, games) => Math.round((wins / games) * 100);
+
+    /* ---------- Cartas ---------- */
+
+    const UNKNOWN_COLORS = [['#6d7f92', '#94a5b5'], ['#96704c', '#bd9670'], ['#5f8a72', '#86ae97'], ['#85689a', '#a98dbd']];
+    const UNKNOWN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 376 523" width="376" height="523"><path d="M0 0H376V523H0z" fill="{A}"></path><circle cx="188" cy="226" r="150" fill="{B}"></circle><path d="M-20 330c60-34 96 22 160-4s90-40 260-24M-20 120c50-24 80 14 130-4" fill="none" stroke="#dbe6e4" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"></path><path d="M189 74C108 78 62 146 70 236L48 284C14 306-10 352-14 523H189z" fill="#0b1b2b"></path><path d="M189 128C136 134 104 180 104 246C108 316 150 358 189 372z" fill="#24405a"></path><path d="M94 170C78 216 86 260 72 300M54 344C38 376 30 420 28 470" fill="none" stroke="#24405a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(376 0) scale(-1 1)"><path d="M189 74C108 78 62 146 70 236L48 284C14 306-10 352-14 523H189z" fill="#0b1b2b"></path><path d="M189 128C136 134 104 180 104 246C108 316 150 358 189 372z" fill="#24405a"></path><path d="M94 170C78 216 86 260 72 300M54 344C38 376 30 420 28 470" fill="none" stroke="#24405a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></g><path d="M142 212C140 148 240 148 240 212C240 256 189 256 189 298" fill="none" stroke="#0b1b2b" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="189" cy="340" r="25" fill="#0b1b2b"></circle><path d="M142 212C140 148 240 148 240 212C240 256 189 256 189 298" fill="none" stroke="#f0c36a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="189" cy="340" r="17" fill="#f0c36a"></circle><rect x="18" y="18" width="340" height="487" rx="8" fill="none" stroke="#f0c36a" stroke-width="4"></rect><g transform="translate(18 18) scale(1 1)"><path d="M0 40C22 40 40 22 40 0M0 26C14 26 26 14 26 0" fill="none" stroke="#f0c36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="9" cy="9" r="4" fill="#f0c36a"></circle></g><g transform="translate(358 18) scale(-1 1)"><path d="M0 40C22 40 40 22 40 0M0 26C14 26 26 14 26 0" fill="none" stroke="#f0c36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="9" cy="9" r="4" fill="#f0c36a"></circle></g><g transform="translate(18 505) scale(1 -1)"><path d="M0 40C22 40 40 22 40 0M0 26C14 26 26 14 26 0" fill="none" stroke="#f0c36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="9" cy="9" r="4" fill="#f0c36a"></circle></g><g transform="translate(358 505) scale(-1 -1)"><path d="M0 40C22 40 40 22 40 0M0 26C14 26 26 14 26 0" fill="none" stroke="#f0c36a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="9" cy="9" r="4" fill="#f0c36a"></circle></g></svg>';
+    const cardCache = new Map(); // personaje -> dirección que sí cargó (o la carta con "?")
+
+    function cardSlug(name) {
+      const slug = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return CARD_ALIASES[slug] || slug;
+    }
+
+    // Carta con signo "?", con un color fijo según el nombre
+    function unknownCard(name) {
+      let sum = 0;
+      for (const ch of cardSlug(name)) sum += ch.charCodeAt(0);
+      const [a, b] = UNKNOWN_COLORS[sum % UNKNOWN_COLORS.length];
+      return 'data:image/svg+xml,' + encodeURIComponent(UNKNOWN_SVG.replaceAll('{A}', a).replaceAll('{B}', b));
+    }
+
+    function cardImg(name, className) {
+      const slug = cardSlug(name);
+      const src = !slug ? unknownCard('') : cardCache.get(slug) || CARDS_FOLDER + slug + CARD_EXTENSIONS[0];
+      return `<img class="${className}" src="${escapeHtml(src)}" alt="" data-card="${slug}" data-try="0">`;
+    }
+
+    function stageHtml(name) {
+      return cardImg(name, 'stage-bg') + cardImg(name, 'stage-card');
+    }
+
+    // Si una carta no existe, prueba las otras extensiones y al final muestra el "?"
+    document.addEventListener('error', e => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.card || img.dataset.try === 'done') return;
+      const slug = img.dataset.card;
+      const next = Number(img.dataset.try) + 1;
+      if (cardCache.has(slug) || next >= CARD_EXTENSIONS.length) {
+        if (!cardCache.has(slug)) cardCache.set(slug, unknownCard(slug));
+        img.dataset.try = 'done';
+        img.src = cardCache.get(slug);
+      } else {
+        img.dataset.try = String(next);
+        img.src = CARDS_FOLDER + slug + CARD_EXTENSIONS[next];
+      }
+    }, true);
+
+    document.addEventListener('load', e => {
+      const img = e.target;
+      if (img instanceof HTMLImageElement && img.dataset.card && !cardCache.has(img.dataset.card)) {
+        cardCache.set(img.dataset.card, img.getAttribute('src'));
+      }
+    }, true);
+
+    /* ---------- Datos y Google Sheets ---------- */
+
     function setSyncStatus(text, state = '') {
-      const el = document.getElementById('syncStatus');
-      el.textContent = text;
-      el.className = 'sync-status' + (state ? ` ${state}` : '');
+      $('syncStatus').textContent = text;
+      $('syncStatus').className = 'sync-status' + (state ? ` ${state}` : '');
     }
 
     function hasCloudConfigured() {
       return typeof SHEET_WEBAPP_URL === 'string' && SHEET_WEBAPP_URL.trim().startsWith('https://');
     }
 
-    function mergeUniquePreserveOrder(primaryList, secondaryList) {
-      const seen = new Set();
-      const result = [];
-      [...(primaryList || []), ...(secondaryList || [])].forEach(item => {
-        const clean = String(item || '').trim();
-        if (!clean) return;
-        const key = clean.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          result.push(clean);
-        }
-      });
-      return result;
+    function rebuildCatalogsFromData() {
+      const all = matches.flatMap(m => m.participants || []);
+      dbPlayers = mergeUnique(dbPlayers, all.map(p => p.player));
+      dbFighters = mergeUnique(dbFighters, all.map(p => p.fighter));
+      dbMaps = mergeUnique(dbMaps, matches.map(m => m.map));
     }
 
-    function rebuildCatalogsFromData() {
-      const fromMatchesPlayers = [];
-      const fromMatchesFighters = [];
-      const fromMatchesMaps = [];
-
-      matches.forEach(m => {
-        if (m.map) fromMatchesMaps.push(m.map);
-        (m.participants || []).forEach(p => {
-          if (p.player) fromMatchesPlayers.push(p.player);
-          if (p.fighter) fromMatchesFighters.push(p.fighter);
-        });
-      });
-
-      dbPlayers = mergeUniquePreserveOrder(dbPlayers, fromMatchesPlayers);
-      dbFighters = mergeUniquePreserveOrder(dbFighters, fromMatchesFighters);
-      dbMaps = mergeUniquePreserveOrder(dbMaps, fromMatchesMaps);
-
+    function saveLocalOnly() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
       localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
       localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
       localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
@@ -320,6 +545,10 @@
       }
     }
 
+    function postCatalogs() {
+      return postToCloud({ action: 'saveCatalogs', customPlayers: dbPlayers, customFighters: dbFighters, customMaps: dbMaps });
+    }
+
     async function syncFromCloud() {
       if (!hasCloudConfigured()) {
         setSyncStatus('Modo local (sin URL de Sheets)');
@@ -338,7 +567,7 @@
 
         rebuildCatalogsFromData();
         saveLocalOnly();
-        refreshAllSelectsPreservingValues();
+        renderAll();
         setSyncStatus('Sincronizado con Sheets', 'ok');
       } catch (err) {
         console.error(err);
@@ -346,816 +575,571 @@
       }
     }
 
-    /* Menú engranaje */
-    function toggleGearMenu(e) {
-      e.stopPropagation();
-      document.getElementById('gearMenu').classList.toggle('open');
-    }
-
-    function closeGearMenu() {
-      document.getElementById('gearMenu').classList.remove('open');
-    }
-
-    document.addEventListener('click', (e) => {
-      const wrapper = document.querySelector('.settings-wrapper');
-      if (wrapper && !wrapper.contains(e.target)) {
-        closeGearMenu();
-      }
-    });
-
-    /* Modal agregar Jugador / Personaje / Mapa */
-    function openAddModal(type) {
-      closeGearMenu();
-      currentModalType = type;
-      const titleEl = document.getElementById('modalTitle');
-      const labelEl = document.getElementById('modalLabel');
-      const inputEl = document.getElementById('modalInput');
-
-      if (type === 'player') {
-        titleEl.textContent = 'Agregar Jugador';
-        labelEl.textContent = 'Nombre del jugador';
-        inputEl.placeholder = 'Ej. Tomás';
-      } else if (type === 'fighter') {
-        titleEl.textContent = 'Agregar Personaje';
-        labelEl.textContent = 'Nombre del luchador';
-        inputEl.placeholder = 'Ej. Sherlock Holmes';
-      } else if (type === 'map') {
-        titleEl.textContent = 'Agregar Mapa';
-        labelEl.textContent = 'Nombre del mapa';
-        inputEl.placeholder = 'Ej. Soho';
-      }
-
-      inputEl.value = '';
-      document.getElementById('addModal').classList.add('open');
-      setTimeout(() => inputEl.focus(), 20);
-    }
-
-    function closeAddModal() {
-      document.getElementById('addModal').classList.remove('open');
-      currentModalType = null;
-    }
-
-    function handleBackdropClick(e) {
-      if (e.target.id === 'addModal') closeAddModal();
-    }
-
+    // Agrega un nombre a su lista si no estaba. Devuelve true si la lista cambió
     function addCatalogEntry(type, rawValue) {
       const val = String(rawValue || '').trim();
-      if (!val) return false;
-
-      if (type === 'player') {
-        if (!dbPlayers.some(p => p.toLowerCase() === val.toLowerCase())) {
-          dbPlayers.push(val);
-          localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
-          return true;
-        }
-      } else if (type === 'fighter') {
-        if (!dbFighters.some(f => f.toLowerCase() === val.toLowerCase())) {
-          dbFighters.push(val);
-          localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
-          return true;
-        }
-      } else if (type === 'map') {
-        if (!dbMaps.some(m => m.toLowerCase() === val.toLowerCase())) {
-          dbMaps.push(val);
-          localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
-          return true;
-        }
-      }
-      return false;
+      const list = { player: dbPlayers, fighter: dbFighters, map: dbMaps }[type];
+      if (!val || !list || list.some(x => x.toLowerCase() === val.toLowerCase())) return false;
+      list.push(val);
+      return true;
     }
 
-    async function saveModalItem() {
-      const inputEl = document.getElementById('modalInput');
-      const val = inputEl.value.trim();
-      if (!val || !currentModalType) return;
+    /* ---------- Menú de ajustes ---------- */
 
-      const changed = addCatalogEntry(currentModalType, val);
-      const addedType = currentModalType;
-      closeAddModal();
-
-      if (changed) {
-        if (addedType === 'map') {
-          renderMapSelect(val);
-        } else {
-          refreshAllSelectsPreservingValues();
-        }
-        await postToCloud({
-          action: 'saveCatalogs',
-          customPlayers: dbPlayers,
-          customFighters: dbFighters,
-          customMaps: dbMaps
-        });
-      }
+    function setGearMenu(open) {
+      $('gearMenu').hidden = !open;
+      $('gearBtn').setAttribute('aria-expanded', String(open));
     }
 
-    document.getElementById('modalInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        saveModalItem();
-      } else if (e.key === 'Escape') {
-        closeAddModal();
+    $('gearBtn').addEventListener('click', () => setGearMenu($('gearMenu').hidden));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.settings-wrapper')) setGearMenu(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('gearMenu').hidden) {
+        setGearMenu(false);
+        $('gearBtn').focus();
       }
     });
-
-    function syncMapCustomInput(selectEl) {
-      const customInp = document.getElementById('matchMapCustom');
-      if (selectEl.value === '__custom__') {
-        customInp.style.display = 'block';
-        customInp.value = '';
-        customInp.focus();
-      } else {
-        customInp.style.display = 'none';
-        customInp.value = '';
-      }
-    }
-
-    function resetMapField() {
-      const select = document.getElementById('matchMap');
-      const customInp = document.getElementById('matchMapCustom');
-      select.value = '';
-      customInp.style.display = 'none';
-      customInp.value = '';
-    }
-
-    function renderMapSelect(selectedValue = '') {
-      const select = document.getElementById('matchMap');
-      const customInp = document.getElementById('matchMapCustom');
-      const maps = mergeUniquePreserveOrder(dbMaps, []);
-      const prev = selectedValue || (select.value === '__custom__' ? customInp.value.trim() : select.value);
-
-      select.innerHTML = `<option value="">Elegir mapa...</option>` +
-        maps.map(mp => `<option value="${escapeHtml(mp)}">${escapeHtml(mp)}</option>`).join('') +
-        `<option value="__custom__">Otro (escribir)...</option>`;
-
-      if (prev) {
-        if (maps.includes(prev)) {
-          select.value = prev;
-          customInp.style.display = 'none';
-          customInp.value = '';
-        } else {
-          select.value = '__custom__';
-          customInp.style.display = 'block';
-          customInp.value = prev;
-        }
-      }
-    }
-
-    function buildSelectHtml(kind, items, selectedVal = '') {
-      const placeholder = kind === 'player' ? 'Elegir jugador...' : 'Elegir luchador...';
-      const customPlaceholder = kind === 'player' ? 'Nombre del jugador' : 'Nombre del luchador';
-      const selectClass = kind === 'player' ? 'p-player-select' : 'p-fighter-select';
-      const inputClass = kind === 'player' ? 'p-player-input' : 'p-fighter-input';
-
-      const optionsHtml = items.map(item => {
-        const sel = item === selectedVal ? ' selected' : '';
-        return `<option value="${escapeHtml(item)}"${sel}>${escapeHtml(item)}</option>`;
-      }).join('');
-      const onChangeFn = kind === 'fighter'
-        ? 'handleFighterSelectChange(this)'
-        : 'syncCustomInput(this)';
-      return `
-        <div class="select-custom-group" data-kind="${kind}">
-          <select class="${selectClass}" onchange="${onChangeFn}">
-            <option value="">${placeholder}</option>
-            ${optionsHtml}
-            <option value="__custom__">Otro (escribir)...</option>
-          </select>
-          <input type="text" class="${inputClass}" placeholder="${customPlaceholder}" style="display:none;" />
-        </div>
-      `;
-    }
-
-    function syncCustomInput(selectEl) {
-      const group = selectEl.closest('.select-custom-group');
-      const inputEl = group.querySelector('input');
-      if (selectEl.value === '__custom__') {
-        inputEl.style.display = 'block';
-        inputEl.value = '';
-        inputEl.focus();
-      } else {
-        inputEl.style.display = 'none';
-        inputEl.value = '';
-      }
-    }
-
-    function readSelectOrCustomValue(containerEl, selectSelector, inputSelector) {
-      const sel = containerEl.querySelector(selectSelector);
-      const inp = containerEl.querySelector(inputSelector);
-      if (!sel) return { value: '', isCustom: false };
-      if (sel.value === '__custom__') {
-        return { value: (inp ? inp.value.trim() : ''), isCustom: true };
-      }
-      return { value: sel.value.trim(), isCustom: false };
-    }
-
-    function refreshAllSelectsPreservingValues() {
-      const players = mergeUniquePreserveOrder(dbPlayers, []);
-      const fighters = mergeUniquePreserveOrder(dbFighters, []);
-
-      document.querySelectorAll('.select-custom-group[data-kind="player"], .select-custom-group[data-kind="fighter"]').forEach(group => {
-        const kind = group.dataset.kind;
-        const list = kind === 'player' ? players : fighters;
-        const sel = group.querySelector('select');
-        const inp = group.querySelector('input');
-        const current = sel.value === '__custom__' ? inp.value.trim() : sel.value;
-        const isCustom = current && !list.includes(current);
-
-        group.outerHTML = buildSelectHtml(kind, list, isCustom ? '__custom__' : current);
-      });
-
-      document.querySelectorAll('.select-custom-group[data-kind="player"], .select-custom-group[data-kind="fighter"]').forEach(group => {
-        const kind = group.dataset.kind;
-        const list = kind === 'player' ? players : fighters;
-        const sel = group.querySelector('select');
-        const inp = group.querySelector('input');
-        if (sel.value === '__custom__' && inp.value && !list.includes(inp.value.trim())) {
-          inp.style.display = 'block';
-        }
-      });
-    }
-
-    function enforceSingleWinner(checkbox) {
-      const mode = document.getElementById('matchMode').value;
-      if (mode === '2v2') return;
-      if (!checkbox.checked) return;
-
-      document.querySelectorAll('.p-win').forEach(cb => {
-        if (cb !== checkbox) cb.checked = false;
-      });
-    }
-
-    function enforceSingleWinningTeam(checkbox) {
-      if (!checkbox.checked) return;
-      document.querySelectorAll('.team-win').forEach(cb => {
-        if (cb !== checkbox) cb.checked = false;
-      });
-    }
-
-    function getSelectedFighters(excludeGroup = null) {
-  const chosen = new Set();
-  document.querySelectorAll('.select-custom-group[data-kind="fighter"]').forEach(group => {
-    if (excludeGroup && group === excludeGroup) return;
-    const sel = group.querySelector('.p-fighter-select');
-    const inp = group.querySelector('.p-fighter-input');
-    const val = (sel && sel.value === '__custom__' ? (inp ? inp.value : '') : (sel ? sel.value : '')).trim();
-    if (val) chosen.add(val.toLowerCase());
-  });
-  return chosen;
-}
-
-function refreshFighterAvailability() {
-  const groups = [...document.querySelectorAll('.select-custom-group[data-kind="fighter"]')];
-  groups.forEach(group => {
-    const sel = group.querySelector('.p-fighter-select');
-    if (!sel) return;
-    const blocked = getSelectedFighters(group);
-
-    [...sel.options].forEach(opt => {
-      if (!opt.value || opt.value === '__custom__') return;
-      const isTaken = blocked.has(opt.value.toLowerCase());
-      opt.disabled = isTaken && opt.value !== sel.value;
-    });
-  });
-}
-    function handleFighterSelectChange(selectEl) {
-  syncCustomInput(selectEl);
-  refreshFighterAvailability();
-}
-    function updateParticipantsUI() {
-      const mode = document.getElementById('matchMode').value;
-      const container = document.getElementById('participantsContainer');
-      const players = mergeUniquePreserveOrder(dbPlayers, []);
-      const fighters = mergeUniquePreserveOrder(dbFighters, []);
-      container.innerHTML = '';
-
-      if (mode === '2v2') {
-        container.innerHTML = `
-          <div class="teams-grid">
-            <div class="team-box" data-team="1">
-              <div class="team-header">
-                <span class="team-title">Equipo 1</span>
-                <label class="team-win-check">
-                  <input type="checkbox" class="team-win" onchange="enforceSingleWinningTeam(this)" /> Victoria Equipo 1
-                </label>
-              </div>
-              <div class="team-player-row" data-player-index="0">
-                <div>
-                  <label>Jugador 1</label>
-                  ${buildSelectHtml('player', players)}
-                </div>
-                <div>
-                  <label>Personaje</label>
-                  ${buildSelectHtml('fighter', fighters)}
-                </div>
-              </div>
-              <div class="team-player-row" data-player-index="1">
-                <div>
-                  <label>Jugador 2</label>
-                  ${buildSelectHtml('player', players)}
-                </div>
-                <div>
-                  <label>Personaje</label>
-                  ${buildSelectHtml('fighter', fighters)}
-                </div>
-              </div>
-            </div>
-
-            <div class="team-box" data-team="2">
-              <div class="team-header">
-                <span class="team-title">Equipo 2</span>
-                <label class="team-win-check">
-                  <input type="checkbox" class="team-win" onchange="enforceSingleWinningTeam(this)" /> Victoria Equipo 2
-                </label>
-              </div>
-              <div class="team-player-row" data-player-index="2">
-                <div>
-                  <label>Jugador 3</label>
-                  ${buildSelectHtml('player', players)}
-                </div>
-                <div>
-                  <label>Personaje</label>
-                  ${buildSelectHtml('fighter', fighters)}
-                </div>
-              </div>
-              <div class="team-player-row" data-player-index="3">
-                <div>
-                  <label>Jugador 4</label>
-                  ${buildSelectHtml('player', players)}
-                </div>
-                <div>
-                  <label>Personaje</label>
-                  ${buildSelectHtml('fighter', fighters)}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      refreshFighterAvailability();  
-        return;
-      }
-
-      const count = mode === '1v1' ? 2 : mode === 'FFA 3' ? 3 : 4;
-      for (let i = 0; i < count; i++) {
-        const row = document.createElement('div');
-        row.className = 'participant-row';
-        row.innerHTML = `
-          <div>
-            <label>Jugador ${i + 1}</label>
-            ${buildSelectHtml('player', players)}
-          </div>
-          <div>
-            <label>Personaje</label>
-            ${buildSelectHtml('fighter', fighters)}
-          </div>
-          <label class="winner-check" title="Marcar si ganó">
-            <input type="checkbox" class="p-win" onchange="enforceSingleWinner(this)" /> Ganó
-          </label>
-        `;
-        container.appendChild(row);
-      }
-    }
-
-    document.getElementById('matchForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const date = document.getElementById('matchDate').value;
-      const mode = document.getElementById('matchMode').value;
-      const mapSelect = document.getElementById('matchMap');
-      const mapCustom = document.getElementById('matchMapCustom');
-      const map = mapSelect.value === '__custom__' ? mapCustom.value.trim() : mapSelect.value.trim();
-
-      if (!map) {
-        alert('Selecciona o escribe un mapa antes de guardar la partida.');
-        return;
-      }
-
-      const participants = [];
-      let winnersCount = 0;
-      let catalogUpdated = false;
-
-      if (mode === '2v2') {
-        const teamBoxes = document.querySelectorAll('.team-box');
-        for (const box of teamBoxes) {
-          const teamNum = parseInt(box.dataset.team, 10);
-          const teamWon = box.querySelector('.team-win').checked;
-          if (teamWon) winnersCount += 1;
-
-          const playerRows = box.querySelectorAll('.team-player-row');
-          for (const pRow of playerRows) {
-            const pRes = readSelectOrCustomValue(pRow, '.p-player-select', '.p-player-input');
-            const fRes = readSelectOrCustomValue(pRow, '.p-fighter-select', '.p-fighter-input');
-
-            if (!pRes.value || !fRes.value) {
-              alert('Selecciona o escribe un jugador y un personaje para cada participante.');
-              return;
-            }
-            if (addCatalogEntry('player', pRes.value)) catalogUpdated = true;
-            if (addCatalogEntry('fighter', fRes.value)) catalogUpdated = true;
-
-            participants.push({ player: pRes.value, fighter: fRes.value, won: teamWon, team: teamNum });
-          }
-        }
-
-        if (winnersCount === 0) {
-          alert('Marca un equipo ganador antes de guardar la partida.');
-          return;
-        }
-        if (winnersCount > 1) {
-          alert('Solo puede haber un equipo ganador.');
-          return;
-        }
-      } else {
-        const rows = document.querySelectorAll('.participant-row');
-        for (const row of rows) {
-          const pRes = readSelectOrCustomValue(row, '.p-player-select', '.p-player-input');
-          const fRes = readSelectOrCustomValue(row, '.p-fighter-select', '.p-fighter-input');
-          const won = row.querySelector('.p-win').checked;
-
-          if (!pRes.value || !fRes.value) {
-            alert('Selecciona o escribe un jugador y un personaje para cada participante.');
-            return;
-          }
-          if (addCatalogEntry('player', pRes.value)) catalogUpdated = true;
-          if (addCatalogEntry('fighter', fRes.value)) catalogUpdated = true;
-
-          if (won) winnersCount += 1;
-          participants.push({ player: pRes.value, fighter: fRes.value, won });
-        }
-
-        if (winnersCount === 0) {
-          alert('Marca un ganador antes de guardar la partida.');
-          return;
-        }
-        if (winnersCount > 1) {
-          alert('En este formato solo puede haber un ganador.');
-          return;
-        }
-      }
-
-      if (addCatalogEntry('map', map)) catalogUpdated = true;
-
-      const seenFighters = new Set();
-      for (const p of participants) {
-        const key = p.fighter.toLowerCase();
-        if (seenFighters.has(key)) {
-          alert(`No se puede repetir el luchador "${p.fighter}" en la misma partida.`);
-          return;
-        }
-        seenFighters.add(key);
-      }
-
-      const newMatch = {
-        id: Date.now(),
-        date,
-        mode,
-        map,
-        participants
+    $('gearMenu').addEventListener('click', e => {
+      const item = e.target.closest('[data-action]');
+      if (!item) return;
+      setGearMenu(false);
+      const actions = {
+        'sync': syncFromCloud,
+        'add-player': () => openAddModal('player'),
+        'add-fighter': () => openAddModal('fighter'),
+        'add-map': () => openAddModal('map'),
+        'export': exportData,
+        'import': () => requirePassword('Importar JSON', () => $('importFile').click())
       };
+      actions[item.dataset.action]();
+    });
+
+    /* ---------- Ventanas ---------- */
+
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.addEventListener('mousedown', e => { if (e.target === dialog) dialog.close(); });
+      dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    });
+
+    // Ejecuta la acción si ya se ingresó la contraseña; si no, la pide primero
+    function requirePassword(title, action) {
+      if (registerUnlocked) {
+        action();
+        return;
+      }
+      pendingProtectedAction = action;
+      $('passwordTitle').textContent = title;
+      setPasswordError('');
+      $('passwordInput').value = '';
+      $('passwordModal').showModal();
+      $('passwordInput').focus();
+    }
+
+    function setPasswordError(text) {
+      $('passwordError').textContent = text;
+      $('passwordInput').setAttribute('aria-invalid', String(Boolean(text)));
+    }
+
+    $('passwordForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if ($('passwordInput').value.trim() !== REGISTER_PASSWORD) {
+        setPasswordError('Contraseña incorrecta. Revísala e inténtalo de nuevo.');
+        $('passwordInput').select();
+        return;
+      }
+      registerUnlocked = true;
+      const action = pendingProtectedAction;
+      $('passwordModal').close();
+      // Espera a que la ventana desaparezca (eliminar abre una confirmación)
+      if (action) setTimeout(action, 50);
+    });
+    $('passwordModal').addEventListener('close', () => {
+      pendingProtectedAction = null;
+      $('passwordInput').value = '';
+    });
+
+    const ADD_TEXTS = {
+      player: ['Agregar jugador', 'Nombre del jugador', 'Ese jugador ya está en la lista.'],
+      fighter: ['Agregar personaje', 'Nombre del personaje', 'Ese personaje ya está en la lista.'],
+      map: ['Agregar mapa', 'Nombre del mapa', 'Ese mapa ya está en la lista.']
+    };
+
+    function openAddModal(type) {
+      currentModalType = type;
+      const [title, label] = ADD_TEXTS[type];
+      $('modalTitle').textContent = title;
+      $('modalLabel').textContent = label;
+      $('modalError').textContent = '';
+      $('modalInput').value = '';
+      $('addPreview').hidden = type !== 'fighter';
+      if (type === 'fighter') $('addPreview').innerHTML = stageHtml('');
+      $('addModal').showModal();
+      $('modalInput').focus();
+    }
+
+    let previewTimer = null;
+    $('modalInput').addEventListener('input', () => {
+      $('modalError').textContent = '';
+      if (currentModalType !== 'fighter') return;
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => { $('addPreview').innerHTML = stageHtml($('modalInput').value); }, 500);
+    });
+
+    $('addForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const val = $('modalInput').value.trim();
+      if (!val) {
+        $('modalError').textContent = 'Escribe un nombre.';
+        return;
+      }
+      if (!addCatalogEntry(currentModalType, val)) {
+        $('modalError').textContent = ADD_TEXTS[currentModalType][2];
+        return;
+      }
+      if (currentModalType === 'map' && !form.map) form.map = val;
+      $('addModal').close();
+      saveLocalOnly();
+      renderForm();
+      await postCatalogs();
+    });
+
+    /* ---------- Registro de partidas ---------- */
+
+    const CUSTOM = '__custom__';
+    const MODE_COUNT = { '1v1': 2, 'FFA 3': 3, 'FFA 4': 4, '2v2': 4 };
+    const emptySlot = () => ({ player: '', playerText: '', fighter: '', fighterText: '' });
+
+    // Lo elegido en el formulario. winner es el número de jugador, o el de equipo en 2v2
+    const form = { mode: '1v1', map: '', mapText: '', winner: -1, slots: Array.from({ length: 4 }, emptySlot) };
+
+    const slotPlayer = s => (s.player === CUSTOM ? s.playerText : s.player).trim();
+    const slotFighter = s => (s.fighter === CUSTOM ? s.fighterText : s.fighter).trim();
+    const formMap = () => (form.map === CUSTOM ? form.mapText : form.map).trim();
+    const activeSlots = () => form.slots.slice(0, MODE_COUNT[form.mode]);
+    const isTeams = () => form.mode === '2v2';
+    const slotWon = i => form.winner >= 0 && (isTeams() ? Math.floor(i / 2) === form.winner : i === form.winner);
+
+    function setRegisterPanel(open) {
+      $('registerPanel').hidden = !open;
+      $('hero').hidden = open;
+      $('registerBtn').textContent = open ? 'Cerrar registro' : 'Registrar partida';
+      $('registerBtn').classList.toggle('is-open', open);
+      $('registerBtn').setAttribute('aria-expanded', String(open));
+      if (open) window.scrollTo({ top: 0 });
+    }
+
+    $('registerBtn').addEventListener('click', () => {
+      requirePassword('Registrar partida', () => setRegisterPanel($('registerPanel').hidden));
+    });
+
+    function optionsHtml(items, placeholder, selected) {
+      return `<option value="">${placeholder}</option>` +
+        items.map(x => `<option value="${escapeHtml(x)}"${x === selected ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('') +
+        `<option value="${CUSTOM}"${selected === CUSTOM ? ' selected' : ''}>Otro (escribir)</option>`;
+    }
+
+    function slotHtml(i, cutLeft, cutRight) {
+      const s = form.slots[i];
+      const field = (kind, label, placeholder, list) => `
+        <div>
+          <label><span>${label}</span><select data-slot="${i}" data-field="${kind}">${optionsHtml(list, placeholder, s[kind])}</select></label>
+          <input type="text" class="custom-input" data-slot="${i}" data-field="${kind}Text" value="${escapeHtml(s[kind + 'Text'])}" placeholder="Nombre del ${label.toLowerCase()}" aria-label="Nombre del ${label.toLowerCase()}"${s[kind] === CUSTOM ? '' : ' hidden'} />
+        </div>`;
+      return `
+        <div class="slot${cutLeft ? ' cut-l' : ''}${cutRight ? ' cut-r' : ''}" data-index="${i}">
+          <div class="stage">
+            <div class="slot-art">${stageHtml(slotFighter(s))}</div>
+            <div class="shade"></div>
+            <div class="ribbon"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><path d="M2 18V4l6 6 5-9 5 9 6-6v14z" fill="currentColor"/></svg>Ganador</div>
+          </div>
+          <div class="slot-fields">
+            <h3></h3>
+            <div class="slot-selects">
+              ${field('player', 'Jugador', 'Elegir jugador', dbPlayers)}
+              ${field('fighter', 'Personaje', 'Elegir personaje', dbFighters)}
+            </div>
+            ${isTeams() ? '' : `<button type="button" class="btn-win" data-winner="${i}"></button>`}
+          </div>
+        </div>`;
+    }
+
+    // Dibuja el formulario completo conservando lo que ya estaba elegido
+    function renderForm() {
+      const known = (list, v) => !v || v === CUSTOM || list.includes(v);
+      form.slots.forEach(s => {
+        if (!known(dbPlayers, s.player)) s.player = '';
+        if (!known(dbFighters, s.fighter)) s.fighter = '';
+      });
+      if (!known(dbMaps, form.map)) form.map = '';
+
+      $('matchMap').innerHTML = optionsHtml(dbMaps, 'Elegir mapa', form.map);
+      $('matchMapCustom').hidden = form.map !== CUSTOM;
+      $('matchMapCustom').value = form.mapText;
+      document.querySelectorAll('#modeButtons button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === form.mode)));
+
+      const n = MODE_COUNT[form.mode];
+      const vs = '<div class="vs" aria-hidden="true">vs</div>';
+      if (isTeams()) {
+        const team = t => `
+          <div class="team">
+            <div class="team-head"><h3>Equipo ${t + 1}</h3><button type="button" class="btn-win" data-winner="${t}"></button></div>
+            <div class="team-slots">${slotHtml(t * 2, t === 1, true)}${slotHtml(t * 2 + 1, true, t === 0)}</div>
+          </div>`;
+        $('arena').innerHTML = `<div class="arena teams">${team(0)}${team(1)}${vs}</div>`;
+      } else {
+        const slots = Array.from({ length: n }, (_, i) => slotHtml(i, i > 0, i < n - 1)).join('');
+        $('arena').innerHTML = `<div class="arena n${n}">${slots}${n === 2 ? vs : ''}</div>`;
+      }
+      updateForm();
+    }
+
+    function getFormProblem() {
+      const slots = activeSlots();
+      if (!$('matchDate').value) return 'Falta la fecha.';
+      if (!formMap()) return 'Falta elegir el mapa.';
+      if (slots.some(s => !slotPlayer(s) || !slotFighter(s))) return 'Falta elegir un jugador o un personaje.';
+      const seen = new Set();
+      for (const s of slots) {
+        const key = slotFighter(s).toLowerCase();
+        if (seen.has(key)) return `No se puede repetir a ${slotFighter(s)} en la misma partida.`;
+        seen.add(key);
+      }
+      if (form.winner < 0) return isTeams() ? 'Falta marcar el equipo ganador.' : 'Falta marcar quién ganó.';
+      return '';
+    }
+
+    function setHint(text, state) {
+      $('formHint').textContent = text;
+      $('formHint').className = `form-hint ${state || ''}`;
+    }
+
+    // Actualiza nombres, ganador, personajes ya ocupados y el aviso de lo que falta
+    function updateForm() {
+      const slots = activeSlots();
+      document.querySelectorAll('#arena .slot').forEach(el => {
+        const i = Number(el.dataset.index);
+        el.querySelector('h3').textContent = slotFighter(form.slots[i]) || 'Sin elegir';
+        el.classList.toggle('won', slotWon(i));
+        el.classList.toggle('lost', form.winner >= 0 && !slotWon(i));
+        const taken = new Set(slots.filter((_, k) => k !== i).map(s => slotFighter(s).toLowerCase()).filter(Boolean));
+        el.querySelectorAll('select[data-field="fighter"] option').forEach(o => {
+          o.disabled = Boolean(o.value) && o.value !== CUSTOM && !o.selected && taken.has(o.value.toLowerCase());
+        });
+      });
+      document.querySelectorAll('#arena .btn-win').forEach(b => {
+        const on = Number(b.dataset.winner) === form.winner;
+        b.setAttribute('aria-pressed', String(on));
+        b.textContent = on ? (isTeams() ? 'Equipo ganador' : 'Ganador') : 'Marcar como ganador';
+      });
+      const problem = getFormProblem();
+      setHint(problem || 'Todo listo para guardar.', '');
+    }
+
+    const artTimers = {};
+    function updateSlotArt(i, delay) {
+      clearTimeout(artTimers[i]);
+      artTimers[i] = setTimeout(() => {
+        const art = document.querySelector(`#arena .slot[data-index="${i}"] .slot-art`);
+        if (art) art.innerHTML = stageHtml(slotFighter(form.slots[i]));
+      }, delay);
+    }
+
+    $('arena').addEventListener('input', e => {
+      const { slot, field } = e.target.dataset;
+      if (!field) return;
+      const i = Number(slot);
+      form.slots[i][field] = e.target.value;
+      if (e.target.tagName === 'SELECT') {
+        const text = e.target.closest('label').nextElementSibling;
+        text.hidden = e.target.value !== CUSTOM;
+        if (!text.hidden) text.focus();
+      }
+      if (field === 'fighter') updateSlotArt(i, 0);
+      if (field === 'fighterText') updateSlotArt(i, 500);
+      updateForm();
+    });
+
+    $('arena').addEventListener('click', e => {
+      const btn = e.target.closest('.btn-win');
+      if (!btn) return;
+      const w = Number(btn.dataset.winner);
+      form.winner = form.winner === w ? -1 : w;
+      updateForm();
+    });
+
+    $('modeButtons').addEventListener('click', e => {
+      const mode = e.target.dataset.mode;
+      if (!mode || mode === form.mode) return;
+      form.mode = mode;
+      form.winner = -1;
+      renderForm();
+    });
+
+    $('matchMap').addEventListener('change', e => {
+      form.map = e.target.value;
+      $('matchMapCustom').hidden = form.map !== CUSTOM;
+      if (form.map === CUSTOM) $('matchMapCustom').focus();
+      updateForm();
+    });
+    $('matchMapCustom').addEventListener('input', e => { form.mapText = e.target.value; updateForm(); });
+    $('matchDate').addEventListener('input', updateForm);
+
+    $('matchForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const problem = getFormProblem();
+      if (problem) {
+        setHint(problem, 'warn');
+        return;
+      }
+
+      const participants = activeSlots().map((s, i) => {
+        const p = { player: slotPlayer(s), fighter: slotFighter(s), won: slotWon(i) };
+        if (isTeams()) p.team = Math.floor(i / 2) + 1;
+        return p;
+      });
+      const newMatch = { id: Date.now(), date: $('matchDate').value, mode: form.mode, map: formMap(), participants };
+
+      let catalogUpdated = addCatalogEntry('map', newMatch.map);
+      participants.forEach(p => {
+        if (addCatalogEntry('player', p.player)) catalogUpdated = true;
+        if (addCatalogEntry('fighter', p.fighter)) catalogUpdated = true;
+      });
 
       matches.unshift(newMatch);
       saveLocalOnly();
-      resetMapField();
-      updateParticipantsUI();
+      Object.assign(form, { map: '', mapText: '', winner: -1, slots: Array.from({ length: 4 }, emptySlot) });
+      renderAll();
+      setHint('Partida guardada.', 'done');
 
       await postToCloud({ action: 'addMatch', match: newMatch });
-      if (catalogUpdated) {
-        await postToCloud({
-          action: 'saveCatalogs',
-          customPlayers: dbPlayers,
-          customFighters: dbFighters,
-          customMaps: dbMaps
-        });
-      }
+      if (catalogUpdated) await postCatalogs();
     });
 
-    async function deleteMatch(id) {
-      if (!confirm('¿Eliminar esta partida del historial?')) return;
-      matches = matches.filter(m => m.id !== id);
-      saveLocalOnly();
-      await postToCloud({ action: 'deleteMatch', id });
+    /* ---------- Estadísticas ---------- */
+
+    function getMatchesForFilter(filterId) {
+      const filter = $(filterId).value;
+      return filter === 'all' ? matches : matches.filter(m => m.mode === filter);
     }
 
-    function saveLocalOnly() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
-      localStorage.setItem(PLAYERS_KEY, JSON.stringify(dbPlayers));
-      localStorage.setItem(FIGHTERS_KEY, JSON.stringify(dbFighters));
-      localStorage.setItem(MAPS_KEY, JSON.stringify(dbMaps));
-      renderMapSelect();
+    function emptyMessage(filterId) {
+      return `<p class="empty">${$(filterId).value === '1v1' ? 'Aún no hay duelos 1v1 registrados.' : 'Aún no hay partidas registradas.'}</p>`;
+    }
+
+    const byWins = (a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games) || a.name.localeCompare(b.name);
+
+    function tally(list, field) {
+      const map = new Map();
+      list.forEach(m => (m.participants || []).forEach(p => {
+        const name = p[field];
+        if (!map.has(name)) map.set(name, { name: String(name), wins: 0, games: 0, byFighter: new Map() });
+        const item = map.get(name);
+        item.games += 1;
+        if (p.won) item.wins += 1;
+        if (!item.byFighter.has(p.fighter)) item.byFighter.set(p.fighter, { name: String(p.fighter), wins: 0, games: 0 });
+        const f = item.byFighter.get(p.fighter);
+        f.games += 1;
+        if (p.won) f.wins += 1;
+      }));
+      return [...map.values()].sort(byWins);
+    }
+
+    // Mejor % de victorias; si empatan, el que tiene más partidas
+    function bestFighter(item) {
+      return [...item.byFighter.values()].sort((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games)[0];
+    }
+
+    function renderPlayers() {
+      const items = tally(getMatchesForFilter('playerModeFilter'), 'player');
+      $('playerStatsContainer').innerHTML = !items.length ? emptyMessage('playerModeFilter') : `
+        <table class="t-players">
+          <thead><tr><th scope="col">Jugador</th><th scope="col">Victorias</th><th scope="col">Partidas</th><th scope="col">%</th><th scope="col">Mejor personaje</th></tr></thead>
+          <tbody>${items.map(p => {
+            const best = bestFighter(p);
+            const bestText = best.wins ? `${escapeHtml(best.name)}, ${best.wins} de ${best.games}` : '–';
+            return `<tr><th scope="row">${escapeHtml(p.name)}</th><td>${p.wins}</td><td>${p.games}</td><td>${percent(p.wins, p.games)}&nbsp;%</td><td>${bestText}</td></tr>`;
+          }).join('')}</tbody>
+        </table>`;
+    }
+
+    // Tabla de personajes y portada: ambas siguen el mismo filtro
+    function renderFighters() {
+      const items = tally(getMatchesForFilter('fighterModeFilter'), 'fighter');
+      $('fighterStatsContainer').innerHTML = !items.length ? emptyMessage('fighterModeFilter') : `
+        <table class="t-fighters">
+          <thead><tr><th scope="col">Personaje</th><th scope="col">Victorias</th><th scope="col">Partidas</th><th scope="col">%</th></tr></thead>
+          <tbody>${items.map(f => `<tr><th scope="row"><div class="with-card">${cardImg(f.name, 'mini')}<span>${escapeHtml(f.name)}</span></div></th><td>${f.wins}</td><td>${f.games}</td><td>${percent(f.wins, f.games)}&nbsp;%</td></tr>`).join('')}</tbody>
+        </table>`;
+
+      const unit = $('fighterModeFilter').value === '1v1' ? ['duelo', 'duelos'] : ['partida', 'partidas'];
+      $('hero').innerHTML = items.slice(0, 3).map(f => `
+        <article class="hero-item">
+          <div class="stage">${stageHtml(f.name)}</div>
+          <div class="hero-text"><h2>${escapeHtml(f.name)}</h2><p>Gana el ${percent(f.wins, f.games)}&nbsp;%, ${f.wins} de ${f.games} ${unit[f.games === 1 ? 0 : 1]}</p></div>
+        </article>`).join('');
+    }
+
+    function renderMatchupMatrix() {
+      const container = $('matchupMatrixContainer');
+      const list = getMatchesForFilter('matrixModeFilter');
+      const names = tally(list, 'fighter').map(f => f.name);
+      if (names.length < 2) {
+        container.innerHTML = '<p class="empty">Registra partidas con al menos 2 personajes distintos para ver la matriz.</p>';
+        return;
+      }
+
+      const stats = new Map();
+      const key = (a, b) => JSON.stringify([String(a), String(b)]);
+      list.forEach(m => {
+        const ps = m.participants || [];
+        ps.forEach((a, i) => ps.forEach((b, j) => {
+          if (i === j) return;
+          const k = key(a.fighter, b.fighter);
+          if (!stats.has(k)) stats.set(k, { wins: 0, games: 0 });
+          const cell = stats.get(k);
+          cell.games += 1;
+          if (a.won) cell.wins += b.won ? 0.5 : 1; // compañeros de equipo que ganan juntos: medio punto
+        }));
+      });
+
+      const cellHtml = (row, col) => {
+        if (row === col) return '<td class="c-none"></td>';
+        const cell = stats.get(key(row, col));
+        if (!cell) return '<td class="c-none">–</td>';
+        const rate = percent(cell.wins, cell.games);
+        const wins = String(cell.wins).replace('.', ',');
+        return `<td class="${rate >= 60 ? 'c-win' : rate <= 40 ? 'c-loss' : 'c-even'}">${rate}&nbsp;%<small>${wins} de ${cell.games}</small></td>`;
+      };
+
+      container.innerHTML = `
+        <table class="t-matrix">
+          <thead><tr><th></th>${names.map(n => `<th scope="col"><div class="head-card">${cardImg(n, 'mini')}<span>${escapeHtml(n)}</span></div></th>`).join('')}</tr></thead>
+          <tbody>${names.map(r => `<tr><th scope="row">${escapeHtml(r)}</th>${names.map(c => cellHtml(r, c)).join('')}</tr>`).join('')}</tbody>
+        </table>`;
+    }
+
+    function renderHistory() {
+      const container = $('historyContainer');
+      if (!matches.length) {
+        container.innerHTML = '<p class="empty">Tu historial aparecerá aquí cuando guardes tu primera partida.</p>';
+        return;
+      }
+
+      // Más recientes primero; en la misma fecha, la última registrada primero
+      const sorted = [...matches].sort((a, b) =>
+        getDateKey(b.date) - getDateKey(a.date) || (Number(b.id) || 0) - (Number(a.id) || 0));
+      const visible = sorted.slice(0, historyVisible);
+      const remaining = sorted.length - visible.length;
+
+      const items = visible.map(m => {
+        const full = p => `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
+        const winners = (m.participants || []).filter(p => p.won);
+        const losers = (m.participants || []).filter(p => !p.won);
+        const headline = !winners.length ? 'Sin ganador'
+          : winners.length === 1 ? `${escapeHtml(winners[0].player)} ganó con ${escapeHtml(winners[0].fighter)}`
+          : `Ganaron ${joinNames(winners.map(full))}`;
+        const meta = [formatDateDDMMYYYY(m.date), m.map ? `${m.mode} en ${m.map}` : m.mode].filter(Boolean).map(escapeHtml).join(', ');
+        return `
+          <li class="match-item">
+            <div>
+              <p class="match-meta">${meta}</p>
+              <p class="match-win">${headline}</p>
+              ${losers.length ? `<p>${winners.length ? 'contra ' : ''}${joinNames(losers.map(full))}</p>` : ''}
+            </div>
+            <button type="button" class="btn-link" data-delete="${escapeHtml(m.id)}">Eliminar</button>
+          </li>`;
+      }).join('');
+
+      container.innerHTML = `
+        <ul>${items}</ul>
+        <div class="history-actions">
+          ${remaining > 0 ? `<button type="button" class="btn-line" data-more>Ver ${Math.min(HISTORY_STEP, remaining)} más</button>` : ''}
+          ${visible.length > HISTORY_INITIAL ? '<button type="button" class="btn-line" data-less>Ver menos</button>' : ''}
+          <span>Mostrando ${visible.length} de ${sorted.length}</span>
+        </div>`;
+    }
+
+    $('historyContainer').addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.delete !== undefined) {
+        requirePassword('Eliminar partida', () => deleteMatch(btn.dataset.delete));
+        return;
+      }
+      historyVisible = btn.dataset.more !== undefined ? historyVisible + HISTORY_STEP : HISTORY_INITIAL;
+      renderHistory();
+    });
+
+    async function deleteMatch(idText) {
+      const match = matches.find(m => String(m.id) === idText);
+      if (!match || !confirm('¿Eliminar esta partida del historial?')) return;
+      matches = matches.filter(m => m !== match);
+      saveLocalOnly();
       renderStats();
+      await postToCloud({ action: 'deleteMatch', id: match.id });
+    }
+
+    $('playerModeFilter').addEventListener('change', renderPlayers);
+    $('fighterModeFilter').addEventListener('change', renderFighters);
+    $('matrixModeFilter').addEventListener('change', renderMatchupMatrix);
+
+    function renderStats() {
+      renderPlayers();
+      renderFighters();
       renderMatchupMatrix();
       renderHistory();
     }
 
-    function getBestFighterForPlayer(playerFighterMap) {
-      const entries = Object.entries(playerFighterMap);
-      if (entries.length === 0) return null;
-
-      entries.sort(([, a], [, b]) => {
-        const rateA = a.wins / a.games;
-        const rateB = b.wins / b.games;
-        if (rateB !== rateA) return rateB - rateA;
-        if (b.games !== a.games) return b.games - a.games;
-        return b.wins - a.wins;
-      });
-
-      const [name, stat] = entries[0];
-      return {
-        name,
-        wins: stat.wins,
-        games: stat.games,
-        rate: Math.round((stat.wins / stat.games) * 100)
-      };
+    function renderAll() {
+      renderStats();
+      renderForm();
     }
 
-    function renderStats() {
-      const playerMap = {};
-      const fighterMap = {};
-
-      matches.forEach(m => {
-        m.participants.forEach(p => {
-          if (!playerMap[p.player]) {
-            playerMap[p.player] = { name: p.player, wins: 0, games: 0, byFighter: {} };
-          }
-          playerMap[p.player].games += 1;
-          if (p.won) playerMap[p.player].wins += 1;
-
-          if (!playerMap[p.player].byFighter[p.fighter]) {
-            playerMap[p.player].byFighter[p.fighter] = { wins: 0, games: 0 };
-          }
-          playerMap[p.player].byFighter[p.fighter].games += 1;
-          if (p.won) playerMap[p.player].byFighter[p.fighter].wins += 1;
-
-          if (!fighterMap[p.fighter]) fighterMap[p.fighter] = { name: p.fighter, wins: 0, games: 0 };
-          fighterMap[p.fighter].games += 1;
-          if (p.won) fighterMap[p.fighter].wins += 1;
-        });
-      });
-
-      renderPlayerTable('playerStatsContainer', Object.values(playerMap));
-      renderTable('fighterStatsContainer', Object.values(fighterMap), 'Personaje');
-    }
-
-    function renderPlayerTable(containerId, items) {
-      const container = document.getElementById(containerId);
-      if (items.length === 0) {
-        container.innerHTML = `<p class="empty">Aún no hay partidas registradas.</p>`;
-        return;
-      }
-
-      items.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games));
-
-      const rowsHtml = items.map(item => {
-        const rate = Math.round((item.wins / item.games) * 100);
-        const best = getBestFighterForPlayer(item.byFighter);
-        const bestHtml = best
-          ? `<strong>${escapeHtml(best.name)}</strong><span class="sub-stat">${best.rate}% (${best.wins}/${best.games})</span>`
-          : '—';
-
-        return `
-          <tr>
-            <td><strong>${escapeHtml(item.name)}</strong></td>
-            <td>${item.wins}</td>
-            <td>${item.games}</td>
-            <td>${rate}%</td>
-            <td>${bestHtml}</td>
-          </tr>
-        `;
-      }).join('');
-
-      container.innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>Jugador</th>
-              <th>Vic.</th>
-              <th>Part.</th>
-              <th>% Vic.</th>
-              <th>Personaje ganador</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
-    }
-
-    function renderTable(containerId, items, label) {
-      const container = document.getElementById(containerId);
-      if (items.length === 0) {
-        container.innerHTML = `<p class="empty">Aún no hay partidas registradas.</p>`;
-        return;
-      }
-
-      items.sort((a, b) => b.wins - a.wins || (b.wins / b.games) - (a.wins / a.games));
-
-      const rowsHtml = items.map(item => {
-        const rate = Math.round((item.wins / item.games) * 100);
-        return `
-          <tr>
-            <td><strong>${escapeHtml(item.name)}</strong></td>
-            <td>${item.wins}</td>
-            <td>${item.games}</td>
-            <td>${rate}%</td>
-          </tr>
-        `;
-      }).join('');
-
-      container.innerHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>${label}</th>
-              <th>Vic.</th>
-              <th>Part.</th>
-              <th>% Vic.</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
-    }
-
-    function renderMatchupMatrix() {
-      const container = document.getElementById('matchupMatrixContainer');
-      const modeFilter = document.getElementById('matrixModeFilter').value;
-      const fightersSet = new Set();
-      const stats = {};
-
-      matches.forEach(m => {
-        const ps = m.participants || [];
-        if (modeFilter === '1v1' && m.mode !== '1v1') return;
-
-        ps.forEach(p => fightersSet.add(p.fighter));
-
-        for (let i = 0; i < ps.length; i++) {
-          for (let j = 0; j < ps.length; j++) {
-            if (i === j) continue;
-            const a = ps[i];
-            const b = ps[j];
-
-            if (!stats[a.fighter]) stats[a.fighter] = {};
-            if (!stats[a.fighter][b.fighter]) stats[a.fighter][b.fighter] = { wins: 0, games: 0 };
-
-            stats[a.fighter][b.fighter].games += 1;
-            if (a.won && !b.won) {
-              stats[a.fighter][b.fighter].wins += 1;
-            } else if (a.won && b.won) {
-              stats[a.fighter][b.fighter].wins += 0.5;
-            }
-          }
-        }
-      });
-
-      const fighters = [...fightersSet].sort();
-      if (fighters.length < 2) {
-        const emptyMsg = modeFilter === '1v1'
-          ? 'Registra duelos 1v1 con al menos 2 personajes distintos para ver la matriz.'
-          : 'Registra partidas con al menos 2 personajes distintos para ver la matriz.';
-        container.innerHTML = `<p class="empty">${emptyMsg}</p>`;
-        return;
-      }
-
-      const headerCells = fighters.map(f => `<th>${escapeHtml(f)}</th>`).join('');
-      const bodyRows = fighters.map(rowF => {
-        const cells = fighters.map(colF => {
-          if (rowF === colF) {
-            return `<td class="cell-self">·</td>`;
-          }
-          const cell = stats[rowF]?.[colF];
-          if (!cell || cell.games === 0) {
-            return `<td class="cell-empty">—</td>`;
-          }
-          const rate = Math.round((cell.wins / cell.games) * 100);
-          const winLabel = Number.isInteger(cell.wins) ? cell.wins : cell.wins.toFixed(1);
-          let cls = 'cell-mid';
-          if (rate >= 60) cls = 'cell-high';
-          else if (rate <= 40) cls = 'cell-low';
-
-          return `<td class="${cls}" title="${escapeHtml(rowF)} vs ${escapeHtml(colF)}: ${winLabel} victorias en ${cell.games} enfrentamientos">${winLabel}/${cell.games}<br>${rate}%</td>`;
-        }).join('');
-
-        return `<tr><td>${escapeHtml(rowF)}</td>${cells}</tr>`;
-      }).join('');
-
-      container.innerHTML = `
-        <table class="matrix-table">
-          <thead>
-            <tr>
-              <th>Personaje</th>
-              ${headerCells}
-            </tr>
-          </thead>
-          <tbody>${bodyRows}</tbody>
-        </table>
-      `;
-    }
-
-    function renderHistory() {
-      const container = document.getElementById('historyContainer');
-      if (matches.length === 0) {
-        container.innerHTML = `<p class="empty">Tu historial aparecerá aquí cuando guardes tu primera batalla.</p>`;
-        return;
-      }
-
-      container.innerHTML = matches.map(m => {
-        let playersHtml = '';
-
-        if (m.mode === '2v2') {
-          const t1 = (m.participants || []).filter(p => p.team === 1);
-          const t2 = (m.participants || []).filter(p => p.team === 2);
-          const fmtTeam = (label, list) => {
-            const won = list.some(p => p.won);
-            const names = list.map(p => `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`).join(' + ');
-            return won ? `<span class="badge-win">★ ${label}: ${names}</span>` : `<span>${label}: ${names}</span>`;
-          };
-          playersHtml = `${fmtTeam('Equipo 1', t1)} &nbsp;vs&nbsp; ${fmtTeam('Equipo 2', t2)}`;
-        } else {
-          playersHtml = (m.participants || []).map(p => {
-            const text = `${escapeHtml(p.player)} (${escapeHtml(p.fighter)})`;
-            return p.won ? `<span class="badge-win">★ ${text}</span>` : text;
-          }).join(' vs ');
-        }
-
-        const formattedDate = formatDateDDMMYYYY(m.date);
-        const metaParts = [formattedDate, m.mode, m.map].filter(Boolean).map(escapeHtml);
-
-        return `
-          <div class="match-item">
-            <div>
-              <div class="match-meta">${metaParts.join(' · ')}</div>
-              <div>${playersHtml}</div>
-            </div>
-            <button class="btn-danger" onclick="deleteMatch(${m.id})">Eliminar</button>
-          </div>
-        `;
-      }).join('');
-    }
+    /* ---------- Exportar e importar ---------- */
 
     function exportData() {
-      const payload = {
-        matches,
-        customPlayers: dbPlayers,
-        customFighters: dbFighters,
-        customMaps: dbMaps
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+      const payload = { matches, customPlayers: dbPlayers, customFighters: dbFighters, customMaps: dbMaps };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `unmatched-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `unmatched-backup-${getTodayLocal()}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    function importData(event) {
-      const file = event.target.files[0];
+    $('importFile').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (Array.isArray(imported)) {
-            matches = imported;
-          } else if (imported && Array.isArray(imported.matches)) {
-            matches = imported.matches;
-            if (Array.isArray(imported.customPlayers)) dbPlayers = imported.customPlayers;
-            if (Array.isArray(imported.customFighters)) dbFighters = imported.customFighters;
-            if (Array.isArray(imported.customMaps)) dbMaps = imported.customMaps;
-          } else {
-            alert('El archivo no tiene un formato válido.');
-            return;
-          }
-          rebuildCatalogsFromData();
-          saveLocalOnly();
-          updateParticipantsUI();
-          await postToCloud({
-            action: 'replaceAll',
-            matches,
-            customPlayers: dbPlayers,
-            customFighters: dbFighters,
-            customMaps: dbMaps
-          });
-          alert('Historial importado correctamente.');
-        } catch {
-          alert('El archivo no tiene un formato válido.');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    document.addEventListener('input', (e) => {
-      if (e.target.classList.contains('p-fighter-input')) {
-        refreshFighterAvailability();
+      let imported;
+      try {
+        imported = JSON.parse(await file.text());
+      } catch {
+        imported = null;
       }
+      const list = Array.isArray(imported) ? imported : imported && imported.matches;
+      if (!Array.isArray(list)) {
+        alert('El archivo no tiene un formato válido.');
+        return;
+      }
+      matches = list;
+      if (Array.isArray(imported.customPlayers)) dbPlayers = imported.customPlayers;
+      if (Array.isArray(imported.customFighters)) dbFighters = imported.customFighters;
+      if (Array.isArray(imported.customMaps)) dbMaps = imported.customMaps;
+      rebuildCatalogsFromData();
+      saveLocalOnly();
+      renderAll();
+      await postToCloud({ action: 'replaceAll', matches, customPlayers: dbPlayers, customFighters: dbFighters, customMaps: dbMaps });
+      alert('Historial importado correctamente.');
     });
 
+    /* ---------- Inicio ---------- */
+
+    $('matchDate').value = getTodayLocal();
     rebuildCatalogsFromData();
-    updateParticipantsUI();
-    saveLocalOnly();
+    renderAll();
     syncFromCloud();
   </script>
 </body>
